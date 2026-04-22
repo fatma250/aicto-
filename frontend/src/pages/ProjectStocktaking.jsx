@@ -1,18 +1,11 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { FaPlus, FaCheck, FaRocket, FaLightbulb, FaGlobeAmericas, FaMicrochip, FaHeart, FaCity } from 'react-icons/fa'
+
+const API_BASE = 'http://localhost:8000'
 
 const sectors = ['Health', 'EduTech', 'AgriTech', 'Finance', 'Transportation', 'Energy', 'Environment', 'Security']
 const technologies = ['NLP', 'Computer Vision', 'Robotics', 'Machine Learning', 'Deep Learning', 'Speech Recognition']
 const sdgs = ['SDG 3: Good Health', 'SDG 4: Quality Education', 'SDG 8: Decent Work', 'SDG 9: Industry Innovation', 'SDG 11: Sustainable Cities', 'SDG 13: Climate Action']
-
-const sampleProjects = [
-  { id: 1, title: 'AI Diagnostic System', organization: 'Cairo University', sector: 'Health', technology: 'Computer Vision', sdg: 'SDG 3: Good Health', country: 'Egypt', description: 'AI-powered medical imaging analysis for early disease detection.' },
-  { id: 2, title: 'Smart Irrigation System', organization: 'AgriTech Solutions', sector: 'AgriTech', technology: 'Machine Learning', sdg: 'SDG 2: Zero Hunger', country: 'Morocco', description: 'IoT and AI-based precision agriculture solution.' },
-  { id: 3, title: 'Adaptive Learning Platform', organization: 'EduCorp', sector: 'EduTech', technology: 'NLP', sdg: 'SDG 4: Quality Education', country: 'UAE', description: 'Personalized AI tutor for K-12 students.' },
-  { id: 4, title: 'Traffic Management AI', organization: 'Smart City Dept', sector: 'Transportation', technology: 'Computer Vision', sdg: 'SDG 11: Sustainable Cities', country: 'Saudi Arabia', description: 'Real-time traffic optimization using AI.' },
-  { id: 5, title: 'Fraud Detection System', organization: 'FinSecure', sector: 'Finance', technology: 'Machine Learning', sdg: 'SDG 8: Decent Work', country: 'UAE', description: 'Real-time financial fraud detection using advanced ML algorithms.' },
-  { id: 6, title: 'Solar Panel Optimizer', organization: 'GreenTech Labs', sector: 'Energy', technology: 'Deep Learning', sdg: 'SDG 7: Affordable Energy', country: 'Jordan', description: 'AI optimization for solar energy efficiency.' }
-]
 
 const getSectorIcon = (sector) => {
   switch (sector) {
@@ -41,16 +34,49 @@ const getSectorColor = (sector) => {
 }
 
 function ProjectStocktaking() {
+  const [projects, setProjects] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
-    title: '', organization: '', sector: '', technology: '', sdg: '', country: '', description: ''
+    title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country: '', description: ''
   })
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    fetchProjects()
+  }, [])
+
+  const fetchProjects = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch(`${API_BASE}/api/projects/`)
+      if (!response.ok) throw new Error('Failed to fetch projects')
+      const data = await response.json()
+      setProjects(data)
+      setError(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    alert('Project submitted successfully! (Demo only)')
-    setShowForm(false)
-    setFormData({ title: '', organization: '', sector: '', technology: '', sdg: '', country: '', description: '' })
+    try {
+      const response = await fetch(`${API_BASE}/api/projects/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      })
+      if (!response.ok) throw new Error('Failed to create project')
+      await response.json()
+      setShowForm(false)
+      setFormData({ title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country: '', description: '' })
+      fetchProjects()
+    } catch (err) {
+      alert('Error: ' + err.message)
+    }
   }
 
   const handleChange = (e) => {
@@ -117,7 +143,7 @@ function ProjectStocktaking() {
                   </div>
                   <div className="form-group">
                     <label>SDG Alignment *</label>
-                    <select name="sdg" value={formData.sdg} onChange={handleChange} required>
+                    <select name="sdg_alignment" value={formData.sdg_alignment} onChange={handleChange} required>
                       <option value="">Select SDG</option>
                       {sdgs.map(sdg => <option key={sdg} value={sdg}>{sdg}</option>)}
                     </select>
@@ -136,42 +162,50 @@ function ProjectStocktaking() {
           )}
 
           <div className="projects-grid">
-            {sampleProjects.map(p => (
-              <div key={p.id} className="project-card">
-                <div className="project-header">
-                  <div className="project-icon" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
-                    {getSectorIcon(p.sector)}
+            {loading ? (
+              <p className="loading-message">Loading projects...</p>
+            ) : error ? (
+              <p className="error-message">Error: {error}</p>
+            ) : projects.length === 0 ? (
+              <p className="empty-message">No projects found. Submit the first project!</p>
+            ) : (
+              projects.map(p => (
+                <div key={p.id} className="project-card">
+                  <div className="project-header">
+                    <div className="project-icon" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
+                      {getSectorIcon(p.sector)}
+                    </div>
+                    <span className="project-sector" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
+                      {p.sector}
+                    </span>
                   </div>
-                  <span className="project-sector" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
-                    {p.sector}
-                  </span>
+                  <h3>{p.title}</h3>
+                  <p className="project-desc">{p.description}</p>
+                  <div className="project-details">
+                    <div className="detail-item">
+                      <span className="detail-label">Organization</span>
+                      <span className="detail-value">{p.organization}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Technology</span>
+                      <span className="detail-value">{p.technology}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">Country</span>
+                      <span className="detail-value">{p.country}</span>
+                    </div>
+                    <div className="detail-item">
+                      <span className="detail-label">SDG</span>
+                      <span className="detail-value sdg">{p.sdg_alignment}</span>
+                    </div>
+                  </div>
+                  <div className="project-footer">
+                    <span className="project-status">Active</span>
+                    <button className="btn btn-ghost">Learn More</button>
+                  </div>
                 </div>
-                <h3>{p.title}</h3>
-                <p className="project-desc">{p.description}</p>
-                <div className="project-details">
-                  <div className="detail-item">
-                    <span className="detail-label">Organization</span>
-                    <span className="detail-value">{p.organization}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Technology</span>
-                    <span className="detail-value">{p.technology}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">Country</span>
-                    <span className="detail-value">{p.country}</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-label">SDG</span>
-                    <span className="detail-value sdg">{p.sdg}</span>
-                  </div>
-                </div>
-                <div className="project-footer">
-                  <span className="project-status">Active</span>
-                  <button className="btn btn-ghost">Learn More</button>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </section>
