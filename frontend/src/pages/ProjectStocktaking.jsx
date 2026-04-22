@@ -5,7 +5,49 @@ const API_BASE = 'http://localhost:8000'
 
 const sectors = ['Health', 'EduTech', 'AgriTech', 'Finance', 'Transportation', 'Energy', 'Environment', 'Security']
 const technologies = ['NLP', 'Computer Vision', 'Robotics', 'Machine Learning', 'Deep Learning', 'Speech Recognition']
-const sdgs = ['SDG 3: Good Health', 'SDG 4: Quality Education', 'SDG 8: Decent Work', 'SDG 9: Industry Innovation', 'SDG 11: Sustainable Cities', 'SDG 13: Climate Action']
+const sdgs = [
+  'SDG 1: Pas de pauvreté',
+  'SDG 2: Faim zéro',
+  'SDG 3: Bonne santé et bien-être',
+  'SDG 4: Éducation de qualité',
+  'SDG 5: Égalité entre les sexes',
+  'SDG 6: Eau propre et assainissement',
+  'SDG 7: Énergie propre et d\'un coût abordable',
+  'SDG 8: Travail décent et croissance économique',
+  'SDG 9: Industrie, innovation et infrastructure',
+  'SDG 10: Inégalités réduites',
+  'SDG 11: Villes et communautés durables',
+  'SDG 12: Consommation et production responsables',
+  'SDG 13: Mesures relatives à la lutte contre les changements climatiques',
+  'SDG 14: Vie aquatique',
+  'SDG 15: Vie terrestre',
+  'SDG 16: Paix, justice et institutions efficaces',
+  'SDG 17: Partenariats pour la réalisation des objectifs'
+]
+const countries = [
+  '🇲🇦 Maroc',
+  '🇩🇿 Algérie',
+  '🇹🇳 Tunisie',
+  '🇱🇾 Libye',
+  '🇲🇷 Mauritanie',
+  '🇪🇬 Égypte',
+  '🇸🇩 Soudan',
+  '🇩🇯 Djibouti',
+  '🇸🇴 Somalie',
+  '🇰🇲 Comores',
+  '🇵🇸 Palestine',
+  '🇯🇴 Jordanie',
+  '🇱🇧 Liban',
+  '🇸🇾 Siria',
+  '🇮🇶 Irak',
+  '🇸🇦 Arabie saoudite',
+  '🇦🇪 Émirats arabes unis',
+  '🇶🇦 Qatar',
+  '🇰🇼 Koweït',
+  '🇴🇲 Oman',
+  '🇧🇭 Bahreïn',
+  '🇾🇪 Yémen'
+]
 
 const getSectorIcon = (sector) => {
   switch (sector) {
@@ -125,7 +167,10 @@ function ProjectStocktaking() {
                   </div>
                   <div className="form-group">
                     <label>Country *</label>
-                    <input type="text" name="country" value={formData.country} onChange={handleChange} required placeholder="Country" />
+                    <select name="country" value={formData.country} onChange={handleChange} required>
+                      <option value="">Select country</option>
+                      {countries.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </div>
                   <div className="form-group">
                     <label>Sector *</label>

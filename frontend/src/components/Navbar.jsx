@@ -40,9 +40,6 @@ function Navbar() {
         </div>
 
         <div className="nav-actions">
-          <button className="btn btn-secondary nav-cta">
-            Submit Project
-          </button>
           <button className="mobile-toggle" onClick={() => setIsOpen(!isOpen)}>
             {isOpen ? <FaTimes /> : <FaBars />}
           </button>
