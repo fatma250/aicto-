@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routers import stakeholders, projects, resources, analytics
+from app.routers import stakeholders, projects, resources, analytics, countries
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -26,6 +26,7 @@ app.include_router(stakeholders.router, prefix="/api/stakeholders", tags=["Stake
 app.include_router(projects.router, prefix="/api/projects", tags=["Projects"])
 app.include_router(resources.router, prefix="/api/resources", tags=["Resources"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["Analytics"])
+app.include_router(countries.router, prefix="/api/countries", tags=["Countries"])
 
 @app.get("/")
 def read_root():

@@ -4,6 +4,7 @@ from app.database import Base
 from app.models.project import Project
 from app.models.resource import Resource
 from app.models.stakeholder import Stakeholder
+from app.models.country import Country
 from urllib.parse import quote_plus
 
 password = "0000"
@@ -47,6 +48,33 @@ def init_database():
             session.add_all(projects + resources + stakeholders)
             session.commit()
             print("Sample data inserted!")
+        
+        if session.query(Country).count() == 0:
+            countries = [
+                Country(country="Algeria", latitude=36.737200, longitude=3.086500, region="North Africa", flag_code="DZ"),
+                Country(country="Bahrain", latitude=26.066000, longitude=50.558000, region="Gulf", flag_code="BH"),
+                Country(country="Djibouti", latitude=11.825000, longitude=42.590000, region="Horn of Africa", flag_code="DJ"),
+                Country(country="Egypt", latitude=26.820000, longitude=30.802000, region="North Africa", flag_code="EG"),
+                Country(country="Iraq", latitude=33.315200, longitude=44.366100, region="Levant", flag_code="IQ"),
+                Country(country="Jordan", latitude=31.953900, longitude=35.910600, region="Levant", flag_code="JO"),
+                Country(country="Kuwait", latitude=29.375900, longitude=47.977400, region="Gulf", flag_code="KW"),
+                Country(country="Lebanon", latitude=33.854000, longitude=35.862000, region="Levant", flag_code="LB"),
+                Country(country="Libya", latitude=26.335000, longitude=17.228000, region="North Africa", flag_code="LY"),
+                Country(country="Mauritania", latitude=21.007900, longitude=-10.951700, region="North Africa", flag_code="MR"),
+                Country(country="Morocco", latitude=33.573100, longitude=-7.589800, region="North Africa", flag_code="MA"),
+                Country(country="Oman", latitude=21.513000, longitude=55.923000, region="Gulf", flag_code="OM"),
+                Country(country="Palestine", latitude=31.952000, longitude=35.233000, region="Levant", flag_code="PS"),
+                Country(country="Qatar", latitude=25.285400, longitude=51.531000, region="Gulf", flag_code="QA"),
+                Country(country="Saudi Arabia", latitude=24.687700, longitude=46.721900, region="Gulf", flag_code="SA"),
+                Country(country="Somalia", latitude=5.163300, longitude=46.203700, region="Horn of Africa", flag_code="SO"),
+                Country(country="Sudan", latitude=40.298000, longitude=-74.521000, region="North Africa", flag_code="SD"),
+                Country(country="Tunisia", latitude=36.819000, longitude=10.165800, region="North Africa", flag_code="TN"),
+                Country(country="United Arab Emirates", latitude=25.346300, longitude=55.420900, region="Gulf", flag_code="AE"),
+                Country(country="Yemen", latitude=15.552000, longitude=48.516000, region="Arabian Peninsula", flag_code="YE"),
+            ]
+            session.add_all(countries)
+            session.commit()
+            print("Countries data inserted!")
         
         session.close()
         conn.close()

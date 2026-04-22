@@ -1,7 +1,17 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { FaBrain, FaBuilding, FaProjectDiagram, FaGlobeAmericas, FaBook, FaChartLine, FaArrowRight, FaCheckCircle, FaNetworkWired } from 'react-icons/fa'
 
 function Home() {
+  const [countries, setCountries] = useState([])
+
+  useEffect(() => {
+    fetch('http://localhost:8000/api/countries/')
+      .then(res => res.json())
+      .then(data => setCountries(data))
+      .catch(err => console.error('Error fetching countries:', err))
+  }, [])
+
   const stats = [
     { icon: <FaBuilding />, number: '150+', label: 'Stakeholders', color: '#2563eb' },
     { icon: <FaProjectDiagram />, number: '320+', label: 'Projects', color: '#059669' },
@@ -147,22 +157,143 @@ function Home() {
       </section>
 
       {/* CTA Section */}
-      <section className="cta section">
-        <div className="container">
-          <div className="cta-card">
-            <div className="cta-bg"></div>
-            <div className="cta-content">
-              <h2>Join the Arab AI Community</h2>
-              <p>Be part of the regional initiative to accelerate AI adoption and innovation across the Arab world.</p>
-              <div className="cta-actions">
-                <Link to="/stakeholders" className="btn btn-primary btn-lg">
-                  Get Started
-                </Link>
-              </div>
+      {/* Section 1 : Pays / Drapeaux */}
+      <section
+  style={{
+    backgroundColor: "#1a2535",
+    padding: "5rem 2rem",
+    width: "100%",
+  }}
+>
+  <div
+    style={{
+      maxWidth: "1100px",
+      margin: "0 auto",
+    }}
+  >
+    {/* Header */}
+    <div style={{ textAlign: "center", marginBottom: "3.5rem" }}>
+      <h2
+        style={{
+          fontSize: "2rem",
+          fontWeight: "800",
+          color: "#ffffff",
+          textTransform: "uppercase",
+          letterSpacing: "3px",
+          marginBottom: "0.75rem",
+        }}
+      >
+        Explore Country Data
+      </h2>
+      <p style={{ color: "#8899aa", fontSize: "1rem", margin: 0 }}>
+        Access an in-depth, country-specific data for deeper insights.
+      </p>
+    </div>
+
+    {/* Rows */}
+    {[
+      countries.slice(0, 8),
+      countries.slice(8, 16),
+      countries.slice(16, 23),
+    ].map((row, rowIndex) => (
+      <div
+        key={rowIndex}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          gap: "1.75rem",
+          marginBottom: rowIndex < 2 ? "2.5rem" : "0",
+          flexWrap: "wrap",
+        }}
+      >
+        {row.map((country, index) => (
+          <div
+            key={index}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "0.65rem",
+              cursor: "pointer",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.querySelector("div").style.transform =
+                "translateY(-5px) scale(1.07)";
+              e.currentTarget.querySelector("div").style.boxShadow =
+                "0 10px 30px rgba(0,0,0,0.5)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.querySelector("div").style.transform =
+                "translateY(0) scale(1)";
+              e.currentTarget.querySelector("div").style.boxShadow =
+                "0 4px 18px rgba(0,0,0,0.35)";
+            }}
+          >
+            {/* Flag circle */}
+            <div
+              style={{
+                width: "88px",
+                height: "88px",
+                borderRadius: "22px",
+                overflow: "hidden",
+                boxShadow: "0 4px 18px rgba(0,0,0,0.35)",
+                transition: "transform 0.25s ease, box-shadow 0.25s ease",
+                flexShrink: 0,
+              }}
+            >
+              <img
+                src={country.icon_url}
+                alt={`${country.country} flag`}
+                title={country.country}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  display: "block",
+                }}
+              />
             </div>
+
+            {/* Country name */}
+            <span
+              style={{
+                fontSize: "11px",
+                fontWeight: "700",
+                color: "#a0b0c0",
+                textTransform: "uppercase",
+                letterSpacing: "0.8px",
+                textAlign: "center",
+                maxWidth: "88px",
+                lineHeight: "1.3",
+              }}
+            >
+              {country.country}
+            </span>
           </div>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+
+{/* Section 2 : Join CTA */}
+<section className="cta section">
+  <div className="container">
+    <div className="cta-card">
+      <div className="cta-bg"></div>
+      <div className="cta-content">
+        <h2>Join the Arab AI Community</h2>
+        <p>Be part of the regional initiative to accelerate AI adoption and innovation across the Arab world.</p>
+        <div className="cta-actions">
+          <Link to="/stakeholders" className="btn btn-primary btn-lg">
+            Get Started
+          </Link>
         </div>
-      </section>
+      </div>
+    </div>
+  </div>
+</section>
 
       <style>{`
         /* Hero Section */
@@ -469,7 +600,29 @@ function Home() {
           background: var(--gray-100);
         }
 
-        /* Responsive */
+        .country-flags {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 12px;
+          margin-bottom: 32px;
+        }
+
+        .country-flag {
+          width: 64px;
+          height: 48px;
+          border-radius: 4px;
+          object-fit: cover;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+          transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .country-flag:hover {
+          transform: scale(1.2);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+
+        @media (max-width: 768px) {
         @media (max-width: 1024px) {
           .hero-title {
             font-size: 2.75rem;
