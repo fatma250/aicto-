@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
 from app.models.project import Project
+from app.models.country import Country
 from app.schemas.project import ProjectCreate, ProjectUpdate, ProjectResponse
 
 router = APIRouter()
@@ -14,7 +15,7 @@ def get_projects(
     search: str = None,
     sector: str = None,
     technology: str = None,
-    country: str = None,
+    country_id: int = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Project)
@@ -28,8 +29,8 @@ def get_projects(
         query = query.filter(Project.sector == sector)
     if technology and technology != "All":
         query = query.filter(Project.technology == technology)
-    if country and country != "All":
-        query = query.filter(Project.country == country)
+    if country_id and country_id != "All":
+        query = query.filter(Project.country_id == country_id)
     
     return query.offset(skip).limit(limit).all()
 
@@ -87,3 +88,13 @@ def get_projects_by_technology(db: Session = Depends(get_db)):
     from sqlalchemy import func
     results = db.query(Project.technology, func.count(Project.id)).group_by(Project.technology).all()
     return [{"technology": r[0], "count": r[1]} for r in results]
+
+@router.get("/stats/by-country")
+def get_projects_by_country(db: Session = Depends(get_db)):
+    from sqlalchemy import func
+    results = db.query(
+        Country.country,
+        Country.region,
+        func.count(Project.id)
+    ).join(Project, Project.country_id == Country.id).group_by(Country.country, Country.region).all()
+    return [{"country": r[0], "region": r[1], "count": r[2]} for r in results]

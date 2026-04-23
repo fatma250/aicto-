@@ -24,30 +24,11 @@ const sdgs = [
   'SDG 16: Paix, justice et institutions efficaces',
   'SDG 17: Partenariats pour la réalisation des objectifs'
 ]
-const countries = [
-  '🇲🇦 Maroc',
-  '🇩🇿 Algérie',
-  '🇹🇳 Tunisie',
-  '🇱🇾 Libye',
-  '🇲🇷 Mauritanie',
-  '🇪🇬 Égypte',
-  '🇸🇩 Soudan',
-  '🇩🇯 Djibouti',
-  '🇸🇴 Somalie',
-  '🇰🇲 Comores',
-  '🇵🇸 Palestine',
-  '🇯🇴 Jordanie',
-  '🇱🇧 Liban',
-  '🇸🇾 Siria',
-  '🇮🇶 Irak',
-  '🇸🇦 Arabie saoudite',
-  '🇦🇪 Émirats arabes unis',
-  '🇶🇦 Qatar',
-  '🇰🇼 Koweït',
-  '🇴🇲 Oman',
-  '🇧🇭 Bahreïn',
-  '🇾🇪 Yémen'
-]
+
+const getCountryName = (id, countriesList) => {
+  const country = countriesList.find(c => c.id === id)
+  return country ? country.country : `Country #${id}`
+}
 
 const getSectorIcon = (sector) => {
   switch (sector) {
@@ -77,16 +58,30 @@ const getSectorColor = (sector) => {
 
 function ProjectStocktaking() {
   const [projects, setProjects] = useState([])
+  const [countries, setCountries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
-    title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country: '', description: ''
+    title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country_id: '', description: ''
   })
 
   useEffect(() => {
     fetchProjects()
+    fetchCountries()
   }, [])
+
+  const fetchCountries = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/api/countries/`)
+      if (response.ok) {
+        const data = await response.json()
+        setCountries(data)
+      }
+    } catch (err) {
+      console.error('Failed to fetch countries:', err)
+    }
+  }
 
   const fetchProjects = async () => {
     try {
@@ -106,17 +101,34 @@ function ProjectStocktaking() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     try {
+      const projectData = {
+        title: formData.title,
+        organization: formData.organization,
+        country_id: parseInt(formData.country_id),
+        sector: formData.sector,
+        technology: formData.technology,
+        status: 'active'
+      }
+      if (formData.sdg_alignment) projectData.sdg_alignment = formData.sdg_alignment
+      if (formData.description) projectData.description = formData.description
+      
       const response = await fetch(`${API_BASE}/api/projects/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(projectData)
       })
-      if (!response.ok) throw new Error('Failed to create project')
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || 'Failed to create project')
+      }
+      
       await response.json()
       setShowForm(false)
-      setFormData({ title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country: '', description: '' })
+      setFormData({ title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country_id: '', description: '' })
       fetchProjects()
     } catch (err) {
+      console.error('Error creating project:', err)
       alert('Error: ' + err.message)
     }
   }
@@ -167,9 +179,9 @@ function ProjectStocktaking() {
                   </div>
                   <div className="form-group">
                     <label>Country *</label>
-                    <select name="country" value={formData.country} onChange={handleChange} required>
+                    <select name="country_id" value={formData.country_id} onChange={handleChange} required>
                       <option value="">Select country</option>
-                      {countries.map(c => <option key={c} value={c}>{c}</option>)}
+                      {countries.map(c => <option key={c.id} value={c.id}>{c.country}</option>)}
                     </select>
                   </div>
                   <div className="form-group">
@@ -237,7 +249,7 @@ function ProjectStocktaking() {
                     </div>
                     <div className="detail-item">
                       <span className="detail-label">Country</span>
-                      <span className="detail-value">{p.country}</span>
+                      <span className="detail-value">{getCountryName(p.country_id, countries)}</span>
                     </div>
                     <div className="detail-item">
                       <span className="detail-label">SDG</span>

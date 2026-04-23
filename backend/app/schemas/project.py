@@ -5,7 +5,7 @@ from typing import Optional
 class ProjectBase(BaseModel):
     title: str
     organization: str
-    country: str
+    country_id: int
     sector: str
     technology: str
     sdg_alignment: Optional[str] = None
@@ -19,7 +19,7 @@ class ProjectCreate(ProjectBase):
 class ProjectUpdate(BaseModel):
     title: Optional[str] = None
     organization: Optional[str] = None
-    country: Optional[str] = None
+    country_id: Optional[int] = None
     sector: Optional[str] = None
     technology: Optional[str] = None
     sdg_alignment: Optional[str] = None
