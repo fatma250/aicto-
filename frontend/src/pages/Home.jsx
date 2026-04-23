@@ -128,39 +128,9 @@ function Home() {
           </div>
         </div>
       </section>
-
-      {/* Features Section */}
-      <section className="features section">
-        <div className="container">
-          <div className="section-header">
-            <span className="section-subtitle">Platform Modules</span>
-            <h2 className="section-title">Everything You Need to Navigate Arab AI</h2>
-            <p className="section-desc">
-              Comprehensive tools and resources to explore, contribute, and grow within the Arab AI ecosystem.
-            </p>
-          </div>
-          <div className="grid grid-3">
-            {features.map((feature, index) => (
-              <Link to={feature.link} key={index} className="feature-card">
-                <div className="feature-icon-wrapper" style={{ background: `${feature.color}15`, color: feature.color }}>
-                  <div className="feature-icon">{feature.icon}</div>
-                </div>
-                <h3>{feature.title}</h3>
-                <p>{feature.desc}</p>
-                <div className="feature-link">
-                  Learn More <FaArrowRight />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      {/* Section 1 : Pays / Drapeaux */}
-      <section
+<section
   style={{
-    backgroundColor: "#1a2535",
+    backgroundColor: "#f4f2f7",
     padding: "5rem 2rem",
     width: "100%",
   }}
@@ -177,7 +147,7 @@ function Home() {
         style={{
           fontSize: "2rem",
           fontWeight: "800",
-          color: "#ffffff",
+          color: "#000000",
           textTransform: "uppercase",
           letterSpacing: "3px",
           marginBottom: "0.75rem",
@@ -185,7 +155,7 @@ function Home() {
       >
         Explore Country Data
       </h2>
-      <p style={{ color: "#8899aa", fontSize: "1rem", margin: 0 }}>
+      <p style={{ color: "#4d4949", fontSize: "1rem", margin: 0 }}>
         Access an in-depth, country-specific data for deeper insights.
       </p>
     </div>
@@ -259,7 +229,7 @@ function Home() {
               style={{
                 fontSize: "11px",
                 fontWeight: "700",
-                color: "#a0b0c0",
+                color: "#000000",
                 textTransform: "uppercase",
                 letterSpacing: "0.8px",
                 textAlign: "center",
@@ -275,6 +245,36 @@ function Home() {
     ))}
   </div>
 </section>
+      {/* Features Section */}
+      <section className="features section">
+        <div className="container">
+          <div className="section-header">
+            <span className="section-subtitle">Platform Modules</span>
+            <h2 className="section-title">Everything You Need to Navigate Arab AI</h2>
+            <p className="section-desc">
+              Comprehensive tools and resources to explore, contribute, and grow within the Arab AI ecosystem.
+            </p>
+          </div>
+          <div className="grid grid-3">
+            {features.map((feature, index) => (
+              <Link to={feature.link} key={index} className="feature-card">
+                <div className="feature-icon-wrapper" style={{ background: `${feature.color}15`, color: feature.color }}>
+                  <div className="feature-icon">{feature.icon}</div>
+                </div>
+                <h3>{feature.title}</h3>
+                <p>{feature.desc}</p>
+                <div className="feature-link">
+                  Learn More <FaArrowRight />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      {/* Section 1 : Pays / Drapeaux */}
+      
 
 
 {/* Section 2 : Join CTA */}
