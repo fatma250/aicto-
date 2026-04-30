@@ -1,0 +1,68 @@
+from sqlalchemy import Column, Integer, String, Text, DateTime, CheckConstraint, Index
+from app.database import Base
+from datetime import datetime, timezone
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    organization_name = Column(String(255), nullable=False)
+    organization_type = Column(
+        String(50),
+        nullable=False,
+        comment="NGO / Startup / Company / Government / University / Research Lab",
+    )
+    email = Column(String(255), nullable=False, unique=True)
+    password_hash = Column(String(255), nullable=False)
+    phone = Column(String(50), nullable=True)
+    website = Column(String(500), nullable=True)
+    country = Column(String(100), nullable=True)
+    city = Column(String(100), nullable=True)
+    address = Column(String(500), nullable=True)
+    sector = Column(String(150), nullable=True)
+    description = Column(Text, nullable=True)
+    logo = Column(String(500), nullable=True)
+    role = Column(String(50), nullable=False, default="organization")
+    created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    last_login = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint(
+            "organization_type IN ('NGO', 'Startup', 'Company', 'Government', 'University', 'Research Lab')",
+            name="chk_organization_type",
+        ),
+        CheckConstraint(
+            "role IN ('organization', 'admin')",
+            name="chk_role",
+        ),
+        CheckConstraint(
+            "email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$'",
+            name="chk_valid_email",
+        ),
+        Index("idx_users_email", "email"),
+        Index("idx_users_organization_type", "organization_type"),
+        Index("idx_users_role", "role"),
+        Index("idx_users_country", "country"),
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "organization_name": self.organization_name,
+            "organization_type": self.organization_type,
+            "email": self.email,
+            "phone": self.phone,
+            "website": self.website,
+            "country": self.country,
+            "city": self.city,
+            "address": self.address,
+            "sector": self.sector,
+            "description": self.description,
+            "logo": self.logo,
+            "role": self.role,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "last_login": self.last_login,
+        }
