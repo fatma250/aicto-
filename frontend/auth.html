@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Regional AI Repository Platform — Authentication</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="auth-container">
+    <!-- LEFT PANEL — Forms -->
+    <div class="auth-forms-panel">
+      <div class="auth-forms-inner">
+        <!-- Logo / Brand -->
+        <div class="brand">
+          <div class="brand-logo">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="40" height="40" rx="10" fill="#2563EB"/>
+              <path d="M12 28L20 12L28 28" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20" cy="22" r="3" fill="#fff"/>
+            </svg>
+          </div>
+          <span class="brand-name">Regional AI Repository</span>
+        </div>
+
+        <!-- ======================== SIGN IN ======================== -->
+        <div id="signin-form" class="auth-form active">
+          <div class="form-header">
+            <h1>Welcome back</h1>
+            <p>Sign in to your organization account</p>
+          </div>
+
+          <form action="#" method="POST" class="form-body">
+            <div class="form-group">
+              <label for="signin-email" class="form-label">Email address</label>
+              <input type="email" id="signin-email" name="email" class="form-input" placeholder="name@organization.com" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+              <label for="signin-password" class="form-label">Password</label>
+              <div class="password-wrapper">
+                <input type="password" id="signin-password" name="password" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+                <button type="button" class="toggle-password" aria-label="Toggle password visibility">
+                  <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-options">
+              <label class="checkbox-label">
+                <input type="checkbox" name="remember">
+                <span class="checkmark"></span>
+                Remember me
+              </label>
+              <a href="#" class="forgot-link">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+          </form>
+
+          <div class="form-divider">
+            <span>or</span>
+          </div>
+
+          <p class="form-footer">
+            Don't have an account?
+            <button type="button" class="switch-btn" data-target="signup-form">Create one</button>
+          </p>
+        </div>
+
+        <!-- ======================== SIGN UP ======================== -->
+        <div id="signup-form" class="auth-form">
+          <div class="form-header">
+            <h1>Create your account</h1>
+            <p>Register your organization to get started</p>
+          </div>
+
+          <form action="#" method="POST" class="form-body" enctype="multipart/form-data">
+            <!-- Organization Name -->
+            <div class="form-group">
+              <label for="org-name" class="form-label">Organization Name</label>
+              <input type="text" id="org-name" name="organization_name" class="form-input" placeholder="Acme Corporation" required>
+            </div>
+
+            <!-- Organization Type -->
+            <div class="form-group">
+              <label for="org-type" class="form-label">Organization Type</label>
+              <div class="select-wrapper">
+                <select id="org-type" name="organization_type" class="form-input form-select" required>
+                  <option value="" disabled selected>Select organization type</option>
+                  <option value="NGO">NGO</option>
+                  <option value="Startup">Startup</option>
+                  <option value="Company">Company</option>
+                  <option value="Government">Government</option>
+                  <option value="University">University</option>
+                  <option value="Research Lab">Research Lab</option>
+                </select>
+                <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Email + Phone -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="signup-email" class="form-label">Email</label>
+                <input type="email" id="signup-email" name="email" class="form-input" placeholder="contact@org.com" required>
+              </div>
+              <div class="form-group">
+                <label for="phone" class="form-label">Phone</label>
+                <input type="tel" id="phone" name="phone" class="form-input" placeholder="+216 XX XXX XXX" required>
+              </div>
+            </div>
+
+            <!-- Website + Country -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="website" class="form-label">Website</label>
+                <input type="url" id="website" name="website" class="form-input" placeholder="https://www.example.com">
+              </div>
+              <div class="form-group">
+                <label for="country" class="form-label">Country</label>
+                <input type="text" id="country" name="country" class="form-input" placeholder="Tunisia" required>
+              </div>
+            </div>
+
+            <!-- City + Address -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="city" class="form-label">City</label>
+                <input type="text" id="city" name="city" class="form-input" placeholder="Tunis" required>
+              </div>
+              <div class="form-group">
+                <label for="address" class="form-label">Address</label>
+                <input type="text" id="address" name="address" class="form-input" placeholder="Street address" required>
+              </div>
+            </div>
+
+            <!-- Sector -->
+            <div class="form-group">
+              <label for="sector" class="form-label">Sector</label>
+              <input type="text" id="sector" name="sector" class="form-input" placeholder="AI, Healthcare, Finance..." required>
+            </div>
+
+            <!-- Description -->
+            <div class="form-group">
+              <label for="description" class="form-label">Description</label>
+              <textarea id="description" name="description" class="form-input form-textarea" rows="3" placeholder="Brief description of your organization..." required></textarea>
+            </div>
+
+            <!-- Logo Upload -->
+            <div class="form-group">
+              <label class="form-label">Organization Logo</label>
+              <div class="file-upload" id="logo-upload">
+                <input type="file" id="logo" name="logo" accept="image/*" class="file-input" hidden>
+                <label for="logo" class="file-label">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  <span id="file-name">Click to upload logo (PNG, JPG, SVG)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Hidden role field -->
+            <input type="hidden" name="role" value="organization">
+
+            <!-- Password -->
+            <div class="form-group">
+              <label for="signup-password" class="form-label">Password</label>
+              <div class="password-wrapper">
+                <input type="password" id="signup-password" name="password" class="form-input" placeholder="Min. 8 characters" required minlength="8" autocomplete="new-password">
+                <button type="button" class="toggle-password" aria-label="Toggle password visibility">
+                  <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none">
+                    <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/>
+                    <line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Terms checkbox -->
+            <div class="form-group">
+              <label class="checkbox-label terms-checkbox">
+                <input type="checkbox" name="terms" required>
+                <span class="checkmark"></span>
+                I accept all <a href="#" class="terms-link">terms and conditions</a>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+          </form>
+
+          <div class="form-divider">
+            <span>or</span>
+          </div>
+
+          <p class="form-footer">
+            Already have an account?
+            <button type="button" class="switch-btn" data-target="signin-form">Sign in</button>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL — Branding -->
+    <div class="auth-branding-panel">
+      <div class="branding-content">
+        <div class="branding-icon">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="56" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+            <circle cx="60" cy="60" r="40" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"/>
+            <circle cx="60" cy="60" r="24" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+            <path d="M40 70L60 30L80 70" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="60" cy="55" r="6" fill="#fff"/>
+            <line x1="60" y1="61" x2="60" y2="78" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>Regional AI Repository Platform</h2>
+        <p>Unify, discover, and collaborate on AI initiatives across organizations and sectors.</p>
+
+        <div class="features-list">
+          <div class="feature-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Centralized AI project repository</span>
+          </div>
+          <div class="feature-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Cross-sector collaboration tools</span>
+          </div>
+          <div class="feature-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Real-time analytics & insights</span>
+          </div>
+          <div class="feature-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Secure & compliant infrastructure</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="branding-footer">
+        <p>PFE 2026 — Regional AI Repository Platform</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal JS for form switching + password toggle -->
+  <script>
+    // Switch between Sign In / Sign Up
+    document.querySelectorAll('.switch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        document.getElementById(btn.dataset.target).classList.add('active');
+      });
+    });
+
+    // Toggle password visibility
+    document.querySelectorAll('.toggle-password').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = btn.parentElement.querySelector('input');
+        const eyeOpen = btn.querySelector('.eye-open');
+        const eyeClosed = btn.querySelector('.eye-closed');
+        if (input.type === 'password') {
+          input.type = 'text';
+          eyeOpen.style.display = 'none';
+          eyeClosed.style.display = 'block';
+        } else {
+          input.type = 'password';
+          eyeOpen.style.display = 'block';
+          eyeClosed.style.display = 'none';
+        }
+      });
+    });
+
+    // File upload display
+    document.getElementById('logo').addEventListener('change', function () {
+      const name = this.files.length ? this.files[0].name : 'Click to upload logo (PNG, JPG, SVG)';
+      document.getElementById('file-name').textContent = name;
+    });
+  </script>
+</body>
+</html>
