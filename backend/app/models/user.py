@@ -22,7 +22,7 @@ class User(Base):
     address = Column(String(500), nullable=True)
     sector = Column(String(150), nullable=True)
     description = Column(Text, nullable=True)
-    logo = Column(String(500), nullable=True)
+    logo = Column(Text, nullable=True)
     role = Column(String(50), nullable=False, default="organization")
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

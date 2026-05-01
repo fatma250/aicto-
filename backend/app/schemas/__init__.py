@@ -1,2 +1,2 @@
 # Schemas Module
-from app.schemas.user import UserBase, UserCreate, UserUpdate, UserResponse, UserLogin
+from app.schemas.user import UserBase, UserCreate, UserUpdate, UserResponse, UserLogin, LoginResponse
