@@ -1,10 +1,16 @@
 import { useState, useEffect } from 'react'
-import { FaPlus, FaCheck, FaRocket, FaLightbulb, FaGlobeAmericas, FaMicrochip, FaHeart, FaCity } from 'react-icons/fa'
+import { FaPlus, FaCheck, FaRocket, FaLightbulb, FaGlobeAmericas, FaMicrochip, FaHeart, FaCity, FaFilter, FaTimes } from 'react-icons/fa'
 
 const API_BASE = 'http://localhost:8000'
 
 const sectors = ['Health', 'EduTech', 'AgriTech', 'Finance', 'Transportation', 'Energy', 'Environment', 'Security']
 const technologies = ['NLP', 'Computer Vision', 'Robotics', 'Machine Learning', 'Deep Learning', 'Speech Recognition']
+const arabCountries = [
+  'Algeria', 'Bahrain', 'Comoros', 'Djibouti', 'Egypt', 'Iraq',
+  'Jordan', 'Kuwait', 'Lebanon', 'Libya', 'Mauritania', 'Morocco',
+  'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Somalia', 'Sudan',
+  'Syria', 'Tunisia', 'United Arab Emirates', 'Yemen'
+]
 const sdgs = [
   'SDG 1: Pas de pauvreté',
   'SDG 2: Faim zéro',
@@ -65,11 +71,29 @@ function ProjectStocktaking() {
   const [formData, setFormData] = useState({
     title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country_id: '', description: ''
   })
+  const [user, setUser] = useState(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [filterCountry, setFilterCountry] = useState('')
+  const [filterSector, setFilterSector] = useState('')
+  const [filterSdg, setFilterSdg] = useState('')
 
   useEffect(() => {
     fetchProjects()
     fetchCountries()
+    checkAuth()
   }, [])
+
+  const checkAuth = () => {
+    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
+    if (storedUser && token) {
+      try {
+        setUser(JSON.parse(storedUser))
+      } catch {
+        setUser(null)
+      }
+    }
+  }
 
   const fetchCountries = async () => {
     try {
@@ -100,6 +124,11 @@ function ProjectStocktaking() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
+    if (!token) {
+      alert('Please login to submit a project')
+      return
+    }
     try {
       const projectData = {
         title: formData.title,
@@ -114,7 +143,10 @@ function ProjectStocktaking() {
       
       const response = await fetch(`${API_BASE}/api/projects/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(projectData)
       })
       
@@ -137,6 +169,21 @@ function ProjectStocktaking() {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
+  const clearFilters = () => {
+    setFilterCountry('')
+    setFilterSector('')
+    setFilterSdg('')
+  }
+
+  const hasActiveFilters = filterCountry || filterSector || filterSdg
+
+  const filteredProjects = projects.filter(p => {
+    if (filterCountry && getCountryName(p.country_id, countries) !== filterCountry) return false
+    if (filterSector && p.sector !== filterSector) return false
+    if (filterSdg && p.sdg_alignment !== filterSdg) return false
+    return true
+  })
+
   return (
     <div className="project-stocktaking">
       <section className="page-hero">
@@ -156,12 +203,72 @@ function ProjectStocktaking() {
               <h2>Featured Projects</h2>
               <p>Discover innovative AI initiatives across the Arab region</p>
             </div>
-            <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
-              <FaPlus /> Submit Project
-            </button>
+            <div className="content-actions">
+              {user && (
+                <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+                  <FaPlus /> Submit Project
+                </button>
+              )}
+              <button className={`btn btn-ghost filter-toggle-btn ${filtersOpen ? 'active' : ''}`} onClick={() => setFiltersOpen(!filtersOpen)}>
+                <FaFilter /> Filters
+                {hasActiveFilters && <span className="filter-badge">{[filterCountry, filterSector, filterSdg].filter(Boolean).length}</span>}
+              </button>
+            </div>
           </div>
 
-          {showForm && (
+          {hasActiveFilters && (
+            <div className="active-filters-bar">
+              {filterCountry && (
+                <span className="filter-tag">
+                  Country: {filterCountry}
+                  <button onClick={() => setFilterCountry('')}><FaTimes size={10} /></button>
+                </span>
+              )}
+              {filterSector && (
+                <span className="filter-tag">
+                  Sector: {filterSector}
+                  <button onClick={() => setFilterSector('')}><FaTimes size={10} /></button>
+                </span>
+              )}
+              {filterSdg && (
+                <span className="filter-tag">
+                  SDG: {filterSdg}
+                  <button onClick={() => setFilterSdg('')}><FaTimes size={10} /></button>
+                </span>
+              )}
+              <button className="clear-all-btn" onClick={clearFilters}>Clear all</button>
+            </div>
+          )}
+
+          {filtersOpen && (
+            <div className="filters-panel">
+              <div className="filters-grid">
+                <div className="filter-group">
+                  <label>Country</label>
+                  <select value={filterCountry} onChange={e => setFilterCountry(e.target.value)}>
+                    <option value="">All countries</option>
+                    {arabCountries.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div className="filter-group">
+                  <label>Sector</label>
+                  <select value={filterSector} onChange={e => setFilterSector(e.target.value)}>
+                    <option value="">All sectors</option>
+                    {sectors.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div className="filter-group">
+                  <label>SDG</label>
+                  <select value={filterSdg} onChange={e => setFilterSdg(e.target.value)}>
+                    <option value="">All SDGs</option>
+                    {sdgs.map(sdg => <option key={sdg} value={sdg}>{sdg}</option>)}
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showForm && user && (
             <div className="form-card">
               <div className="form-header">
                 <h3>Submit New Project</h3>
@@ -223,45 +330,63 @@ function ProjectStocktaking() {
               <p className="loading-message">Loading projects...</p>
             ) : error ? (
               <p className="error-message">Error: {error}</p>
-            ) : projects.length === 0 ? (
-              <p className="empty-message">No projects found. Submit the first project!</p>
+            ) : filteredProjects.length === 0 ? (
+              <div className="empty-state">
+                {hasActiveFilters ? (
+                  <>
+                    <FaFilter size={32} />
+                    <h3>No projects match your filters</h3>
+                    <p>Try adjusting your filter criteria</p>
+                    <button className="btn btn-ghost" onClick={clearFilters}>Clear all filters</button>
+                  </>
+                ) : (
+                  <>
+                    <FaRocket size={32} />
+                    <h3>No projects found</h3>
+                    <p>{user ? 'Submit the first project!' : 'Sign in to submit a project'}</p>
+                  </>
+                )}
+              </div>
             ) : (
-              projects.map(p => (
-                <div key={p.id} className="project-card">
-                  <div className="project-header">
-                    <div className="project-icon" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
-                      {getSectorIcon(p.sector)}
+              <>
+                <p className="results-count">{filteredProjects.length} project{filteredProjects.length > 1 ? 's' : ''} found</p>
+                {filteredProjects.map(p => (
+                  <div key={p.id} className="project-card">
+                    <div className="project-header">
+                      <div className="project-icon" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
+                        {getSectorIcon(p.sector)}
+                      </div>
+                      <span className="project-sector" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
+                        {p.sector}
+                      </span>
                     </div>
-                    <span className="project-sector" style={{ background: `${getSectorColor(p.sector)}15`, color: getSectorColor(p.sector) }}>
-                      {p.sector}
-                    </span>
+                    <h3>{p.title}</h3>
+                    <p className="project-desc">{p.description}</p>
+                    <div className="project-details">
+                      <div className="detail-item">
+                        <span className="detail-label">Organization</span>
+                        <span className="detail-value">{p.organization}</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Technology</span>
+                        <span className="detail-value">{p.technology}</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">Country</span>
+                        <span className="detail-value">{getCountryName(p.country_id, countries)}</span>
+                      </div>
+                      <div className="detail-item">
+                        <span className="detail-label">SDG</span>
+                        <span className="detail-value sdg">{p.sdg_alignment}</span>
+                      </div>
+                    </div>
+                    <div className="project-footer">
+                      <span className="project-status">Active</span>
+                      <button className="btn btn-ghost">Learn More</button>
+                    </div>
                   </div>
-                  <h3>{p.title}</h3>
-                  <p className="project-desc">{p.description}</p>
-                  <div className="project-details">
-                    <div className="detail-item">
-                      <span className="detail-label">Organization</span>
-                      <span className="detail-value">{p.organization}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-label">Technology</span>
-                      <span className="detail-value">{p.technology}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-label">Country</span>
-                      <span className="detail-value">{getCountryName(p.country_id, countries)}</span>
-                    </div>
-                    <div className="detail-item">
-                      <span className="detail-label">SDG</span>
-                      <span className="detail-value sdg">{p.sdg_alignment}</span>
-                    </div>
-                  </div>
-                  <div className="project-footer">
-                    <span className="project-status">Active</span>
-                    <button className="btn btn-ghost">Learn More</button>
-                  </div>
-                </div>
-              ))
+                ))}
+              </>
             )}
           </div>
         </div>
@@ -304,9 +429,9 @@ function ProjectStocktaking() {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 40px;
+          margin-bottom: 24px;
           flex-wrap: wrap;
-          gap: 20px;
+          gap: 16px;
         }
         .header-info h2 {
           font-size: 2rem;
@@ -317,12 +442,162 @@ function ProjectStocktaking() {
         .header-info p {
           color: var(--gray-500);
         }
+        .content-actions {
+          display: flex;
+          gap: 12px;
+          align-items: center;
+        }
+        .filter-toggle-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 12px 20px;
+          border-radius: 12px;
+          border: 2px solid var(--gray-200);
+          background: var(--white);
+          color: var(--gray-600);
+          font-weight: 600;
+          font-size: 0.9rem;
+          cursor: pointer;
+          transition: var(--transition);
+          font-family: inherit;
+          position: relative;
+        }
+        .filter-toggle-btn:hover {
+          border-color: var(--primary-color);
+          color: var(--primary-color);
+        }
+        .filter-toggle-btn.active {
+          border-color: var(--primary-color);
+          color: var(--primary-color);
+          background: rgba(37, 99, 235, 0.05);
+        }
+        .filter-badge {
+          position: absolute;
+          top: -6px;
+          right: -6px;
+          width: 20px;
+          height: 20px;
+          background: var(--primary-color);
+          color: #fff;
+          border-radius: 50%;
+          font-size: 0.65rem;
+          font-weight: 700;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .active-filters-bar {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          margin-bottom: 20px;
+          padding: 14px 20px;
+          background: var(--white);
+          border-radius: 14px;
+          border: 1.5px solid var(--gray-100);
+          animation: filterSlideIn 0.3s ease both;
+        }
+        @keyframes filterSlideIn {
+          from { opacity: 0; transform: translateY(-8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .filter-tag {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 14px;
+          background: rgba(37, 99, 235, 0.08);
+          color: var(--primary-color);
+          border-radius: 999px;
+          font-size: 0.82rem;
+          font-weight: 600;
+        }
+        .filter-tag button {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: none;
+          border: none;
+          color: var(--primary-color);
+          cursor: pointer;
+          padding: 2px;
+          border-radius: 50%;
+          transition: all 0.2s;
+        }
+        .filter-tag button:hover {
+          background: rgba(37, 99, 235, 0.15);
+        }
+        .clear-all-btn {
+          background: none;
+          border: none;
+          color: var(--gray-500);
+          font-size: 0.82rem;
+          font-weight: 600;
+          cursor: pointer;
+          padding: 6px 12px;
+          border-radius: 8px;
+          transition: all 0.2s;
+          font-family: inherit;
+        }
+        .clear-all-btn:hover {
+          background: var(--gray-100);
+          color: var(--gray-700);
+        }
+        .filters-panel {
+          background: var(--white);
+          border-radius: 16px;
+          padding: 20px 24px;
+          margin-bottom: 28px;
+          border: 1.5px solid var(--gray-100);
+          box-shadow: var(--shadow);
+          animation: filterSlideIn 0.3s ease both;
+        }
+        .filters-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 16px;
+        }
+        .filter-group label {
+          display: block;
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: var(--gray-500);
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin-bottom: 8px;
+        }
+        .filter-group select {
+          width: 100%;
+          padding: 10px 14px;
+          border: 1.5px solid var(--gray-200);
+          border-radius: 10px;
+          font-size: 0.9rem;
+          color: var(--gray-700);
+          background: var(--gray-50);
+          font-family: inherit;
+          outline: none;
+          cursor: pointer;
+          transition: var(--transition);
+          appearance: none;
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 12px center;
+          padding-right: 36px;
+        }
+        .filter-group select:focus {
+          border-color: var(--primary-color);
+          background-color: var(--white);
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
         .form-card {
           background: var(--white);
           border-radius: 24px;
           padding: 40px;
           margin-bottom: 48px;
           box-shadow: var(--shadow-xl);
+          animation: filterSlideIn 0.3s ease both;
         }
         .form-header {
           margin-bottom: 32px;
@@ -384,9 +659,15 @@ function ProjectStocktaking() {
           border-top: 1px solid var(--gray-100);
         }
         .projects-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+          display: flex;
+          flex-direction: column;
           gap: 24px;
+        }
+        .results-count {
+          font-size: 0.85rem;
+          color: var(--gray-500);
+          font-weight: 500;
+          margin-bottom: 4px;
         }
         .project-card {
           background: var(--white);
@@ -487,6 +768,31 @@ function ProjectStocktaking() {
           border-radius: 50%;
           animation: pulse-glow 2s infinite;
         }
+        .empty-state {
+          text-align: center;
+          padding: 80px 20px;
+          color: var(--gray-400);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 12px;
+        }
+        .empty-state h3 {
+          font-size: 1.25rem;
+          color: var(--gray-600);
+        }
+        .empty-state p {
+          font-size: 0.95rem;
+        }
+        .loading-message,
+        .error-message {
+          text-align: center;
+          padding: 60px 20px;
+          color: var(--gray-500);
+        }
+        .error-message {
+          color: var(--red-500);
+        }
 
         @media (max-width: 768px) {
           .page-hero h1 {
@@ -496,11 +802,21 @@ function ProjectStocktaking() {
             flex-direction: column;
             align-items: flex-start;
           }
+          .content-actions {
+            width: 100%;
+          }
+          .content-actions .btn {
+            flex: 1;
+            justify-content: center;
+          }
+          .filters-grid {
+            grid-template-columns: 1fr;
+          }
           .form-card {
             padding: 24px;
           }
-          .projects-grid {
-            grid-template-columns: 1fr;
+          .project-card {
+            padding: 24px;
           }
         }
       `}</style>
