@@ -7,6 +7,7 @@ import ProjectStocktaking from './pages/ProjectStocktaking'
 import KnowledgeMap from './pages/KnowledgeMap'
 import ResourceLibrary from './pages/ResourceLibrary'
 import Analytics from './pages/Analytics'
+import Profile from './pages/Profile'
 
 function App() {
   return (
@@ -20,6 +21,7 @@ function App() {
           <Route path="/map" element={<KnowledgeMap />} />
           <Route path="/resources" element={<ResourceLibrary />} />
           <Route path="/analytics" element={<Analytics />} />
+          <Route path="/profile" element={<Profile />} />
         </Routes>
       </main>
       <Footer />

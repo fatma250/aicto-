@@ -144,7 +144,14 @@
               </div>
               <div class="form-group">
                 <label for="country" class="form-label">Country</label>
-                <input type="text" id="country" name="country" class="form-input" placeholder="Tunisia" required>
+                <div class="select-wrapper">
+                  <select id="country" name="country" class="form-input form-select" required>
+                    <option value="" disabled selected>Select country</option>
+                  </select>
+                  <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </div>
                 <span class="field-error" id="country-error"></span>
               </div>
             </div>
@@ -153,7 +160,14 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="city" class="form-label">City</label>
-                <input type="text" id="city" name="city" class="form-input" placeholder="Tunis" required>
+                <div class="select-wrapper">
+                  <select id="city" name="city" class="form-input form-select" required disabled>
+                    <option value="" disabled selected>Select country first</option>
+                  </select>
+                  <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </div>
                 <span class="field-error" id="city-error"></span>
               </div>
               <div class="form-group">
@@ -291,6 +305,60 @@
   </div>
 
   <script>
+    const ARAB_COUNTRIES_CITIES = {
+      "Algeria": ["Adrar", "Chlef", "Laghouat", "Oum El Bouaghi", "Batna", "Béjaïa", "Biskra", "Béchar", "Blida", "Bouira", "Tamanrasset", "Tébessa", "Tlemcen", "Tiaret", "Tizi Ouzou", "Alger", "Djelfa", "Jijel", "Sétif", "Saïda", "Skikda", "Sidi Bel Abbès", "Annaba", "Guelma", "Constantine", "Médéa", "Mostaganem", "M'Sila", "Mascara", "Ouargla", "Oran", "El Bayadh", "Illizi", "Bordj Bou Arréridj", "Boumerdès", "El Tarf", "Tindouf", "Tissemsilt", "El Oued", "Khenchela", "Souk Ahras", "Tipaza", "Mila", "Aïn Defla", "Naâma", "Aïn Témouchent", "Ghardaïa", "Relizane", "Timimoun", "Bordj Badji Mokhtar", "Ouled Djellal", "Béni Abbès", "In Salah", "In Guezzam", "Touggourt", "Djanet", "El M'Ghair", "El Meniaa"],
+      "Bahrain": ["Capitale", "Muharraq", "Nord", "Sud"],
+      "Comoros": ["Grande Comore", "Anjouan", "Mohéli"],
+      "Djibouti": ["Ali Sabieh", "Arta", "Dikhil", "Djibouti", "Obock", "Tadjourah"],
+      "Egypt": ["Le Caire", "Gizeh", "Alexandrie", "Dakahlia", "Mer Rouge", "Beheira", "Fayoum", "Gharbia", "Ismaïlia", "Menoufia", "Minya", "Qaliubiya", "Nouvelle Vallée", "Suez", "Assiout", "Beni Suef", "Port-Saïd", "Damiette", "Sharqia", "Kafr el-Sheikh", "Matrouh", "Louxor", "Qena", "Assouan", "Sohag", "Sud-Sinaï", "Nord-Sinaï"],
+      "Iraq": ["Bagdad", "Bassora", "Ninive", "Erbil", "Anbar", "Babil", "Diyala", "Dhi Qar", "Dohuk", "Karbala", "Kirkouk", "Maysan", "Muthanna", "Najaf", "Qadisiyyah", "Salah ad-Din", "Sulaymaniyah", "Wasit"],
+      "Jordan": ["Amman", "Irbid", "Zarqa", "Balqa", "Mafraq", "Karak", "Tafilah", "Ma'an", "Aqaba", "Jerash", "Ajloun", "Madaba"],
+      "Kuwait": ["Al Asimah", "Hawalli", "Farwaniya", "Mubarak Al-Kabeer", "Ahmadi", "Jahra"],
+      "Lebanon": ["Beyrouth", "Mont-Liban", "Nord", "Akkar", "Bekaa", "Baalbek-Hermel", "Sud", "Nabatieh"],
+      "Libya": ["Tripoli", "Benghazi", "Misrata", "Marj", "Jabal al Akhdar", "Derna", "Tobrouk", "Al Wahat", "Kufra", "Sirt", "Jufra", "Murzuq", "Sabha", "Wadi al Shatii", "Ghat", "Nalut", "Jabal al Gharbi", "Zawiya", "Zuwara", "Tajura", "Bani Walid", "Gharyan"],
+      "Mauritania": ["Adrar", "Assaba", "Brakna", "Dakhlet Nouadhibou", "Gorgol", "Guidimaka", "Hodh Ech Chargui", "Hodh El Gharbi", "Inchiri", "Nouakchott-Nord", "Nouakchott-Ouest", "Nouakchott-Sud", "Tagant", "Tiris Zemmour", "Trarza"],
+      "Morocco": ["Tanger-Tétouan-Al Hoceïma", "Oriental", "Fès-Meknès", "Rabat-Salé-Kénitra", "Béni Mellal-Khénifra", "Casablanca-Settat", "Marrakech-Safi", "Drâa-Tafilalet", "Souss-Massa", "Guelmim-Oued Noun", "Laâyoune-Sakia El Hamra", "Dakhla-Oued Ed-Dahab"],
+      "Oman": ["Muscat", "Dhofar", "Musandam", "Al Buraimi", "Al Dakhiliya", "Al Dhahirah", "Al Sharqiya Nord", "Al Sharqiya Sud", "Al Batinah Nord", "Al Batinah Sud", "Al Wusta"],
+      "Palestine": ["Jérusalem", "Ramallah", "Hébron", "Naplouse", "Jénine", "Tulkarem", "Qalqilya", "Salfit", "Jéricho", "Bethléem", "Tubas", "Gaza Nord", "Gaza", "Deir al-Balah", "Khan Younès", "Rafah"],
+      "Qatar": ["Doha", "Al Rayyan", "Al Wakrah", "Umm Salal", "Al Khor", "Al Shamal", "Al Daayen", "Al Shahaniya"],
+      "Saudi Arabia": ["Riyad", "La Mecque", "Médine", "Qassim", "Province de l'Est", "Asir", "Tabuk", "Hail", "Nord", "Jazan", "Najran", "Al Bahah", "Al Jawf"],
+      "Somalia": ["Awdal", "Bakool", "Banaadir", "Bari", "Bay", "Galguduud", "Gedo", "Hiraan", "Lower Juba", "Middle Juba", "Lower Shabelle", "Middle Shabelle", "Mudug", "Nugal", "Sanaag", "Sool", "Togdheer", "Woqooyi Galbeed"],
+      "Sudan": ["Khartoum", "Darfour Nord", "Darfour Sud", "Darfour Ouest", "Darfour Centre", "Darfour Est", "Kassala", "Gedaref", "Nil Bleu", "Nil Blanc", "Nord", "River Nile", "Sennar", "Kordofan Nord", "Kordofan Sud", "Kordofan Ouest", "Mer Rouge", "Al Jazirah"],
+      "Syria": ["Damas", "Alep", "Homs", "Hama", "Lattaquié", "Tartous", "Idleb", "Deir ez-Zor", "Raqqa", "Hassaké", "Daraa", "Soueïda", "Quneitra", "Rif Dimashq"],
+      "Tunisia": ["Tunis", "Ariana", "Ben Arous", "Manouba", "Nabeul", "Zaghouan", "Bizerte", "Béja", "Jendouba", "Le Kef", "Siliana", "Sousse", "Monastir", "Mahdia", "Sfax", "Kairouan", "Kasserine", "Sidi Bouzid", "Gabès", "Médenine", "Tataouine", "Gafsa", "Tozeur", "Kébili"],
+      "United Arab Emirates": ["Abou Dabi", "Dubaï", "Sharjah", "Ajman", "Umm Al-Quwain", "Ras Al Khaimah", "Fujairah"],
+      "Yemen": ["Sanaa", "Aden", "Taiz", "Ibb", "Hadramout", "Al Hudaydah", "Al Mahrah", "Al Jawf", "Al Bayda", "Dhamar", "Saada", "Hajjah", "Lahj", "Marib", "Raymah", "Shabwah", "Abyan", "Amran", "Al Dhale'e", "Socotra", "Al Mahwit", "Sana'a Ville"]
+    };
+
+    const countrySelect = document.getElementById('country');
+    const citySelect = document.getElementById('city');
+
+    Object.keys(ARAB_COUNTRIES_CITIES).forEach(country => {
+      const option = document.createElement('option');
+      option.value = country;
+      option.textContent = country;
+      countrySelect.appendChild(option);
+    });
+
+    countrySelect.addEventListener('change', () => {
+      citySelect.innerHTML = '<option value="" disabled selected>Select city</option>';
+      citySelect.disabled = false;
+      const selectedCountry = countrySelect.value;
+      if (selectedCountry && ARAB_COUNTRIES_CITIES[selectedCountry]) {
+        ARAB_COUNTRIES_CITIES[selectedCountry].forEach(city => {
+          const option = document.createElement('option');
+          option.value = city;
+          option.textContent = city;
+          citySelect.appendChild(option);
+        });
+      }
+      clearFieldError('country');
+    });
+
+    citySelect.addEventListener('change', () => {
+      clearFieldError('city');
+    });
+
     // CRITICAL FIX: Point to the actual backend server, NOT window.location.origin
     // When auth.html is served via Live Server (port 5500), window.location.origin
     // would point to the wrong server. Backend runs on port 8000.
@@ -524,6 +592,10 @@
       input.addEventListener('change', () => clearFieldError(input.id));
     });
 
+    document.querySelectorAll('.form-select').forEach(select => {
+      select.addEventListener('change', () => clearFieldError(select.id));
+    });
+
     // ======================== SIGN UP HANDLER ========================
 
     document.getElementById('signup-form-el').addEventListener('submit', async (e) => {
@@ -538,8 +610,8 @@
       const email = document.getElementById('signup-email').value.trim();
       const phone = document.getElementById('phone').value.trim();
       const website = document.getElementById('website').value.trim();
-      const country = document.getElementById('country').value.trim();
-      const city = document.getElementById('city').value.trim();
+      const country = document.getElementById('country').value;
+      const city = document.getElementById('city').value;
       const address = document.getElementById('address').value.trim();
       const sector = document.getElementById('sector').value.trim();
       const description = document.getElementById('description').value.trim();
@@ -613,6 +685,8 @@
         showAlert('signup-alert', 'Account created successfully! You can now sign in.', 'success');
         e.target.reset();
         document.getElementById('file-name').textContent = 'Click to upload logo (PNG, JPG, SVG)';
+        citySelect.innerHTML = '<option value="" disabled selected>Select country first</option>';
+        citySelect.disabled = true;
         setTimeout(() => {
           document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
           document.getElementById('signin-form').classList.add('active');
@@ -662,7 +736,7 @@
         console.log('[AUTH] Token stored in', remember ? 'localStorage' : 'sessionStorage');
         showAlert('signin-alert', 'Login successful! Redirecting...', 'success');
         setTimeout(() => {
-          window.location.href = '/static/index.html';
+          window.location.href = 'http://localhost:3001/';
         }, 1000);
       }
 
