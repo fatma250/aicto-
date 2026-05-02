@@ -24,6 +24,8 @@ class User(Base):
     description = Column(Text, nullable=True)
     logo = Column(Text, nullable=True)
     role = Column(String(50), nullable=False, default="organization")
+    reset_token = Column(String(100), nullable=True, unique=True, index=True)
+    reset_token_expiry = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     last_login = Column(DateTime(timezone=True), nullable=True)
@@ -45,6 +47,7 @@ class User(Base):
         Index("idx_users_organization_type", "organization_type"),
         Index("idx_users_role", "role"),
         Index("idx_users_country", "country"),
+        Index("idx_users_reset_token", "reset_token"),
     )
 
     def to_dict(self):

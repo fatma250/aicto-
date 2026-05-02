@@ -2,11 +2,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate, UserResponse, UserLogin, LoginResponse
+from app.schemas.user import (
+    UserCreate, UserUpdate, UserResponse, UserLogin, LoginResponse,
+    ForgotPasswordRequest, ResetPasswordRequest
+)
 from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 import os
+from uuid import uuid4
+from app.services.email_service import send_reset_email
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "super-secret-key-change-in-production")
 ALGORITHM = "HS256"
@@ -73,6 +78,36 @@ def login_user(credentials: UserLogin, db: Session = Depends(get_db)):
     return LoginResponse(access_token=access_token, token_type="bearer", user=user)
 
 
+# @router.post("/forgot-password")
+# def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(get_db)):
+#     user = db.query(User).filter(User.email == request.email).first()
+
+#     if user:
+#         token = uuid4().hex
+#         expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+#         user.reset_token = token
+#         user.reset_token_expiry = expiry
+#         db.commit()
+#         send_reset_email(user.email, user.organization_name, token)
+
+#     return {"message": "If the email exists, a password reset link has been sent."}
+
+
+@router.post("/reset-password/{token}")
+def reset_password(token: str, request: ResetPasswordRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.reset_token == token).first()
+
+    if not user or not user.reset_token_expiry or user.reset_token_expiry < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+
+    user.password_hash = hash_password(request.password)
+    user.reset_token = None
+    user.reset_token_expiry = None
+    db.commit()
+
+    return {"message": "Password has been reset successfully."}
+
+
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(user_id: int, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.id == user_id).first()
@@ -107,3 +142,53 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="User not found")
     db.delete(user)
     db.commit()
+
+
+@router.post("/forgot-password")
+def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"[FORGOT] === START === Email: {request.email}")
+    
+    try:
+        # 1. Find user
+        logger.info("[FORGOT] Searching for user...")
+        user = db.query(User).filter(User.email == request.email).first()
+        
+        if user:
+            logger.info(f"[FORGOT] User found: {user.organization_name} (ID: {user.id})")
+            
+            # 2. Generate secure token
+            logger.info("[FORGOT] Generating reset token...")
+            token = uuid4().hex
+            expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+            
+            # 3. Save to database
+            logger.info("[FORGOT] Saving token to database...")
+            user.reset_token = token
+            user.reset_token_expiry = expiry
+            db.commit()
+            logger.info(f"[FORGOT] Token saved: {token[:8]}... (expires: {expiry})")
+            
+            # 4. Send email
+            logger.info("[FORGOT] Sending reset email...")
+            email_sent = send_reset_email(user.email, user.organization_name, token)
+            
+            if email_sent:
+                logger.info("[FORGOT] Email sent successfully")
+            else:
+                logger.warning("[FORGOT] Email not sent - check SMTP configuration")
+        else:
+            logger.info("[FORGOT] No user found with that email")
+        
+        # Always return success for security
+        logger.info("[FORGOT] === END (200 OK) ===")
+        return {"message": "If the email exists, a password reset link has been sent."}
+    
+    except Exception as e:
+        logger.error(f"[FORGOT] ❌ CRITICAL ERROR: {type(e).__name__}: {e}")
+        import traceback
+        logger.error(f"[FORGOT] Traceback: {traceback.format_exc()}")
+        logger.info("[FORGOT] === END (ERROR) ===")
+        raise HTTPException(status_code=500, detail="Internal server error. Check logs.")
