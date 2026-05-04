@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FaBrain, FaBars, FaTimes, FaUser, FaSignOutAlt, FaFileAlt, FaUserCircle } from 'react-icons/fa'
+import { FaBrain, FaBars, FaTimes, FaUser, FaSignOutAlt, FaUserCircle } from 'react-icons/fa'
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
@@ -117,11 +117,6 @@ function Navbar() {
                   <Link to="/profile" className="dropdown-item" onClick={() => setProfileOpen(false)}>
                     <FaUser size={16} />
                     <span>My Profile</span>
-                  </Link>
-
-                  <Link to="/my-posts" className="dropdown-item" onClick={() => setProfileOpen(false)}>
-                    <FaFileAlt size={16} />
-                    <span>My Posts</span>
                   </Link>
 
                   <div className="dropdown-divider"></div>

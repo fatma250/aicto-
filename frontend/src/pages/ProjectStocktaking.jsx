@@ -40,7 +40,7 @@ const getCountryRegion = (countryName) => {
   const regions = {
     'Morocco': 'Maghreb', 'Algeria': 'Maghreb', 'Tunisia': 'Maghreb', 'Libya': 'Maghreb', 'Mauritania': 'Maghreb',
     'Egypt': 'MENA', 'Sudan': 'East Africa', 'Somalia': 'East Africa', 'Djibouti': 'East Africa', 'Comoros': 'East Africa',
-    'Saudi Arabia': 'Gulf', 'UAE': 'Gulf', 'United Arab Emirates': 'Gulf', 'Qatar': 'Gulf', 'Kuwait': 'Gulf', 'Bahrain': 'Gulf', 'Oman': 'Gulf',
+    'Saudi Arabia': 'Gulf', 'United Arab Emirates': 'Gulf', 'Qatar': 'Gulf', 'Kuwait': 'Gulf', 'Bahrain': 'Gulf', 'Oman': 'Gulf',
     'Jordan': 'Levant', 'Lebanon': 'Levant', 'Palestine': 'Levant', 'Syria': 'Levant', 'Iraq': 'Levant', 'Yemen': 'Levant'
   }
   return regions[countryName] || 'Arab Region'
@@ -48,16 +48,16 @@ const getCountryRegion = (countryName) => {
 
 const getSectorInfo = (sector) => {
   const map = {
-    'Health':       { class: 'health', icon: '🏥', iconComponent: <FaHeart /> },
-    'EduTech':      { class: 'edu',    icon: '💡', iconComponent: <FaLightbulb /> },
-    'AgriTech':     { class: 'agri',   icon: '🌍', iconComponent: <FaGlobeAmericas /> },
-    'Finance':      { class: 'fin',    icon: '💳', iconComponent: <FaCity /> },
-    'Transportation': { class: 'trans', icon: '🚀', iconComponent: <FaRocket /> },
-    'Energy':       { class: 'energy', icon: '⚡', iconComponent: <FaLightbulb /> },
-    'Environment':  { class: 'env',    icon: '🍃', iconComponent: <FaLeaf /> },
-    'Security':     { class: 'security', icon: '🛡️', iconComponent: <FaShieldAlt /> }
+    'Health':       { class: 'health', icon: <FaHeart /> },
+    'EduTech':      { class: 'edu',    icon: <FaLightbulb /> },
+    'AgriTech':     { class: 'agri',   icon: <FaGlobeAmericas /> },
+    'Finance':      { class: 'fin',    icon: <FaCity /> },
+    'Transportation': { class: 'trans',  icon: <FaRocket /> },
+    'Energy':       { class: 'energy', icon: <FaLightbulb /> },
+    'Environment':  { class: 'env',    icon: <FaLeaf /> },
+    'Security':     { class: 'security', icon: <FaShieldAlt /> }
   }
-  return map[sector] || { class: 'default', icon: '🔧', iconComponent: <FaMicrochip /> }
+  return map[sector] || { class: 'default', icon: <FaMicrochip /> }
 }
 
 const getSDGNumber = (sdgStr) => {
@@ -73,7 +73,9 @@ function ProjectStocktaking() {
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
-    title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country_id: '', description: ''
+    title: '', description: '', year_of_implementation: '', status: 'active',
+    sector: '', technology: '', sdg_alignment: '',
+    uploaded_documents: '', country_id: ''
   })
   const [user, setUser] = useState(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -116,32 +118,66 @@ function ProjectStocktaking() {
     e.preventDefault()
     const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
     if (!token) { alert('Please login to submit a project'); return }
+    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
+    let userId = null
+    let userCountry = ''
+    let userCity = ''
+    let userOrg = ''
+    if (storedUser) {
+      try {
+        const u = JSON.parse(storedUser)
+        userId = u.id
+        userCountry = u.country || ''
+        userCity = u.city || ''
+        userOrg = u.organization_name || ''
+      } catch {}
+    }
+    if (!userId) { alert('User info not found. Please login again.'); return }
+
     try {
       const projectData = {
         title: formData.title,
-        organization: formData.organization,
-        country_id: parseInt(formData.country_id),
+        organization: userOrg,
+        country_id: formData.country_id ? parseInt(formData.country_id) : null,
         sector: formData.sector,
         technology: formData.technology,
-        status: 'active'
+        user_id: userId,
+        status: formData.status || 'active',
+        year_of_implementation: formData.year_of_implementation ? parseInt(formData.year_of_implementation) : null,
+        uploaded_documents: formData.uploaded_documents || null,
       }
-      if (formData.sdg_alignment) projectData.sdg_alignment = formData.sdg_alignment
       if (formData.description) projectData.description = formData.description
+      if (formData.sdg_alignment) projectData.sdg_alignment = formData.sdg_alignment
       
       const response = await fetch(`${API_BASE}/api/projects/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(projectData)
       })
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || 'Failed to create project')
+        let message = 'Failed to create project'
+        if (response.status === 422 && Array.isArray(errorData.detail)) {
+          message = errorData.detail.map(e => `${e.loc?.join('.') || 'field'}: ${e.msg}`).join('\n')
+        } else if (typeof errorData.detail === 'string') {
+          message = errorData.detail
+        }
+        throw new Error(message)
       }
+
       await response.json()
       setShowForm(false)
-      setFormData({ title: '', organization: '', sector: '', technology: '', sdg_alignment: '', country_id: '', description: '' })
+      setFormData({
+        title: '', description: '', year_of_implementation: '', status: 'active',
+        sector: '', technology: '', sdg_alignment: '',
+        uploaded_documents: '', country_id: ''
+      })
       fetchProjects()
-    } catch (err) { console.error('Error creating project:', err); alert('Error: ' + err.message) }
+    } catch (err) {
+      console.error('Error creating project:', err)
+      alert('Error: ' + err.message)
+    }
   }
 
   const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -239,6 +275,22 @@ function ProjectStocktaking() {
                 <h3>Submit New Project</h3>
                 <p>Share your AI project with the community</p>
               </div>
+
+              <div className="user-info-bar">
+                <div className="user-info-item">
+                  <span className="user-info-label">Organization</span>
+                  <span className="user-info-value">{user.organization_name || 'N/A'}</span>
+                </div>
+                <div className="user-info-item">
+                  <span className="user-info-label">Country</span>
+                  <span className="user-info-value">{user.country || 'N/A'}</span>
+                </div>
+                <div className="user-info-item">
+                  <span className="user-info-label">City</span>
+                  <span className="user-info-value">{user.city || 'N/A'}</span>
+                </div>
+              </div>
+
               <form onSubmit={handleSubmit}>
                 <div className="form-grid">
                   <div className="form-group">
@@ -246,42 +298,68 @@ function ProjectStocktaking() {
                     <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="Enter project title" />
                   </div>
                   <div className="form-group">
-                    <label>Organization *</label>
-                    <input type="text" name="organization" value={formData.organization} onChange={handleChange} required placeholder="Organization name" />
+                    <label>Year of Implementation</label>
+                    <input type="number" name="year_of_implementation" value={formData.year_of_implementation} onChange={handleChange} placeholder="2025" min="2020" max="2030" />
                   </div>
                   <div className="form-group">
-                    <label>Country *</label>
-                    <select name="country_id" value={formData.country_id} onChange={handleChange} required>
-                      <option value="">Select country</option>
-                      {countries.map(c => <option key={c.id} value={c.id}>{c.country}</option>)}
+                    <label>Project Status</label>
+                    <select name="status" value={formData.status} onChange={handleChange}>
+                      <option value="active">Ongoing</option>
+                      <option value="completed">Completed</option>
+                      <option value="planned">Planned</option>
+                    </select>
+                  </div>
+                  <div className="form-group">
+                    <label>Country</label>
+                    <select name="country_id" value={formData.country_id} onChange={handleChange}>
+                      <option value="">Select country (optional)</option>
+                      {countries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
                   <div className="form-group">
                     <label>Sector *</label>
                     <select name="sector" value={formData.sector} onChange={handleChange} required>
                       <option value="">Select sector</option>
-                      {sectors.map(s => <option key={s} value={s}>{s}</option>)}
+                      <option value="Health">Health</option>
+                      <option value="Agriculture">Agriculture</option>
+                      <option value="Education">Education</option>
+                      <option value="Finance">Finance</option>
+                      <option value="SmartCities">Smart Cities</option>
+                      <option value="Industry">Industry</option>
+                      <option value="Environment">Environment</option>
                     </select>
                   </div>
                   <div className="form-group">
                     <label>AI Technology *</label>
                     <select name="technology" value={formData.technology} onChange={handleChange} required>
                       <option value="">Select technology</option>
-                      {technologies.map(t => <option key={t} value={t}>{t}</option>)}
+                      <option value="Machine Learning">Machine Learning</option>
+                      <option value="Deep Learning">Deep Learning</option>
+                      <option value="NLP">NLP</option>
+                      <option value="Computer Vision">Computer Vision</option>
+                      <option value="Robotics">Robotics</option>
+                      <option value="Reinforcement Learning">Reinforcement Learning</option>
                     </select>
                   </div>
                   <div className="form-group">
-                    <label>SDG Alignment *</label>
-                    <select name="sdg_alignment" value={formData.sdg_alignment} onChange={handleChange} required>
+                    <label>SDG Alignment</label>
+                    <select name="sdg_alignment" value={formData.sdg_alignment} onChange={handleChange}>
                       <option value="">Select SDG</option>
                       {sdgs.map(sdg => <option key={sdg} value={sdg}>{sdg}</option>)}
                     </select>
                   </div>
                 </div>
+
                 <div className="form-group full-width">
-                  <label>Description *</label>
-                  <textarea name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder="Describe your project..."></textarea>
+                  <label>Project Description *</label>
+                  <textarea name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder="Describe your project in detail..."></textarea>
                 </div>
+
+                 <div className="form-group full-width">
+                  <label>Upload Documents (PDF, Whitepapers, Images)</label>
+                  <input type="text" name="uploaded_documents" value={formData.uploaded_documents} onChange={handleChange} placeholder="Document URLs or descriptions" />
+                </div>
+
                 <div className="form-actions">
                   <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>
                   <button type="submit" className="btn btn-primary"><FaCheck /> Submit Project</button>
@@ -310,7 +388,7 @@ function ProjectStocktaking() {
                 return (
                   <div key={p.id} className="project-card-new" style={{ animationDelay: `${Math.min(i * 0.05, 0.35)}s` }}>
                     <div className="card-top-row">
-                      <div className={`card-sector-icon ${info.class}`}>{info.iconComponent}</div>
+                      <div className={`card-sector-icon ${info.class}`}>{info.icon}</div>
                       <span className={`card-sector-badge ${info.class}`}>{p.sector}</span>
                     </div>
                     <h3 className="card-project-title">{p.title}</h3>
@@ -353,9 +431,23 @@ function ProjectStocktaking() {
           inset: 0;
           background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(124, 58, 237, 0.2), transparent);
         }
-        .page-hero-content { position: relative; z-index: 1; text-align: center; }
-        .page-hero h1 { font-size: 3rem; font-weight: 800; color: white; margin-bottom: 16px; }
-        .page-hero p { font-size: 1.2rem; color: var(--gray-400); max-width: 600px; margin: 0 auto; }
+        .page-hero-content {
+          position: relative;
+          z-index: 1;
+          text-align: center;
+        }
+        .page-hero h1 {
+          font-size: 3rem;
+          font-weight: 800;
+          color: white;
+          margin-bottom: 16px;
+        }
+        .page-hero p {
+          font-size: 1.2rem;
+          color: var(--gray-400);
+          max-width: 600px;
+          margin: 0 auto;
+        }
 
         .projects-content {
           padding: 32px 0 60px;
@@ -581,6 +673,33 @@ function ProjectStocktaking() {
           box-shadow: var(--shadow-lg);
           animation: filterSlideIn 0.3s ease both;
         }
+        .user-info-bar {
+          display: flex;
+          gap: 24px;
+          flex-wrap: wrap;
+          margin-bottom: 24px;
+          padding: 16px 20px;
+          background: var(--gray-50);
+          border-radius: 12px;
+          border: 1px solid var(--gray-100);
+        }
+        .user-info-item {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+        .user-info-label {
+          font-size: 10px;
+          font-weight: 600;
+          color: var(--gray-400);
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+        }
+        .user-info-value {
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--gray-800);
+        }
         .form-header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--gray-100); }
         .form-header h3 { font-size: 1.3rem; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
         .form-header p { color: var(--gray-500); font-size: 0.9rem; }
@@ -749,8 +868,7 @@ function ProjectStocktaking() {
           .filters-grid { grid-template-columns: 1fr; }
           .projects-page-header { flex-direction: column; align-items: flex-start; }
           .projects-header-actions { width: 100%; }
-          .projects-header-actions .submit-project-btn,
-          .projects-header-actions .filter-toggle-btn { flex: 1; justify-content: center; }
+          .projects-header-actions > * { flex: 1; justify-content: center; }
           .form-card { padding: 20px; }
         }
       `}</style>

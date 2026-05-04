@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, Text, DateTime, CheckConstraint, Index
+from sqlalchemy.orm import relationship
 from app.database import Base
 from datetime import datetime, timezone
 
@@ -29,6 +30,8 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     last_login = Column(DateTime(timezone=True), nullable=True)
+
+    projects = relationship("Project", back_populates="owner", cascade="all, delete-orphan")
 
     __table_args__ = (
         CheckConstraint(
