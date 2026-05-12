@@ -1,33 +1,26 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from app.database import get_db
 from app.models.stakeholder import Stakeholder
+from app.models.project_stakeholder import ProjectStakeholder
+from app.models.country import Country
 from app.schemas.stakeholder import StakeholderCreate, StakeholderUpdate, StakeholderResponse
 
 router = APIRouter()
 
 @router.get("/", response_model=List[StakeholderResponse])
-def get_stakeholders(
+def get_all_stakeholders(
+    country: Optional[str] = None,
     skip: int = 0, 
     limit: int = 100, 
-    search: str = None,
-    type_filter: str = None,
-    country: str = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Stakeholder)
     
-    if search:
-        query = query.filter(
-            (Stakeholder.name.contains(search)) | 
-            (Stakeholder.description.contains(search))
-        )
-    if type_filter and type_filter != "All":
-        query = query.filter(Stakeholder.type == type_filter)
-    if country and country != "All":
-        query = query.filter(Stakeholder.country == country)
-    
+    if country:
+        query = query.join(Country).filter(Country.name == country)
+        
     return query.offset(skip).limit(limit).all()
 
 @router.get("/{id}", response_model=StakeholderResponse)
@@ -69,6 +62,16 @@ def delete_stakeholder(id: int, db: Session = Depends(get_db)):
     db.commit()
     return {"message": "Stakeholder deleted successfully"}
 
-@router.get("/stats/count")
-def get_stakeholder_count(db: Session = Depends(get_db)):
-    return {"count": db.query(Stakeholder).count()}
+@router.get("/{id}/projects")
+def get_stakeholder_projects(id: int, db: Session = Depends(get_db)):
+    stakeholder = db.query(Stakeholder).filter(Stakeholder.id == id).first()
+    if not stakeholder:
+        raise HTTPException(status_code=404, detail="Stakeholder not found")
+    
+    results = []
+    for assoc in stakeholder.project_associations:
+        project_dict = assoc.project.to_dict()
+        project_dict["collaboration_role"] = assoc.role
+        results.append(project_dict)
+    
+    return results

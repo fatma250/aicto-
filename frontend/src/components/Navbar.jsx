@@ -1,13 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { FaBrain, FaBars, FaTimes, FaUser, FaSignOutAlt, FaUserCircle } from 'react-icons/fa'
+import { useTranslation } from 'react-i18next'
+import { FaBrain, FaBars, FaTimes, FaUser, FaSignOutAlt, FaUserCircle, FaGlobe } from 'react-icons/fa'
 
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [langOpen, setLangOpen] = useState(false)
   const [user, setUser] = useState(null)
   const dropdownRef = useRef(null)
+  const langRef = useRef(null)
   const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
@@ -24,6 +28,9 @@ function Navbar() {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setProfileOpen(false)
+      }
+      if (langRef.current && !langRef.current.contains(e.target)) {
+        setLangOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -42,19 +49,34 @@ function Navbar() {
     navigate('/')
   }
 
+  const switchLanguage = (lng) => {
+    i18n.changeLanguage(lng)
+    document.documentElement.dir = lng === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.lang = lng
+    setLangOpen(false)
+  }
+
   const isLoggedIn = !!user
   const displayName = user?.organization_name || user?.email || 'User'
   const displayEmail = user?.email || ''
   const initials = displayName.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase()
 
+  const currentLang = i18n.language
+  const isRTL = currentLang === 'ar'
+
   const navLinks = [
-    { path: '/', label: 'Home' },
-    { path: '/stakeholders', label: 'Stakeholders' },
-    { path: '/projects', label: 'Projects' },
-    { path: '/map', label: 'Map' },
-    { path: '/resources', label: 'Resources' },
-    { path: '/analytics', label: 'Analytics' }
+    { path: '/', label: t('nav.home') },
+    { path: '/stakeholders', label: t('nav.stakeholders') },
+    { path: '/projects', label: t('nav.projects') },
+    { path: '/sdgs', label: t('nav.sdgs') },
+    { path: '/map', label: t('nav.map') },
+    { path: '/resources', label: t('nav.resources') },
+    { path: '/statistics', label: t('nav.statistics') }
   ]
+
+  if (user?.role === 'admin') {
+    navLinks.push({ path: '/admin', label: t('nav.moderation') })
+  }
 
   return (
     <nav className="navbar">
@@ -65,7 +87,7 @@ function Navbar() {
           </div>
           <div className="logo-text">
             <span className="logo-main">SARAI</span>
-            <span className="logo-sub">Arab AI Initiative</span>
+            <span className="logo-sub">{t('nav.tagline')}</span>
           </div>
         </Link>
 
@@ -82,6 +104,35 @@ function Navbar() {
         </div>
 
         <div className="nav-actions">
+          <div className="lang-switcher" ref={langRef}>
+            <button className="lang-btn" onClick={() => setLangOpen(!langOpen)} aria-label={t('nav.language')}>
+              <FaGlobe size={14} />
+              <span>{currentLang === 'en' ? 'EN' : currentLang === 'fr' ? 'FR' : 'AR'}</span>
+            </button>
+            {langOpen && (
+              <div className={`lang-menu ${isRTL ? 'rtl' : ''}`}>
+                <button
+                  className={`lang-option ${currentLang === 'en' ? 'active' : ''}`}
+                  onClick={() => switchLanguage('en')}
+                >
+                  English
+                </button>
+                <button
+                  className={`lang-option ${currentLang === 'fr' ? 'active' : ''}`}
+                  onClick={() => switchLanguage('fr')}
+                >
+                  Français
+                </button>
+                <button
+                  className={`lang-option ${currentLang === 'ar' ? 'active' : ''}`}
+                  onClick={() => switchLanguage('ar')}
+                >
+                  العربية
+                </button>
+              </div>
+            )}
+          </div>
+
           {isLoggedIn ? (
             <div className="profile-dropdown" ref={dropdownRef}>
               <button
@@ -116,21 +167,21 @@ function Navbar() {
 
                   <Link to="/profile" className="dropdown-item" onClick={() => setProfileOpen(false)}>
                     <FaUser size={16} />
-                    <span>My Profile</span>
+                    <span>{t('nav.myProfile')}</span>
                   </Link>
 
                   <div className="dropdown-divider"></div>
 
                   <button className="dropdown-item dropdown-logout" onClick={handleLogout}>
                     <FaSignOutAlt size={16} />
-                    <span>Logout</span>
+                    <span>{t('nav.signOut')}</span>
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <a href="/auth.html" className="nav-cta btn btn-primary">
-              Sign In
+              {t('nav.signIn')}
             </a>
           )}
 
@@ -151,9 +202,29 @@ function Navbar() {
               </li>
             ))}
           </ul>
+          <div className="mobile-lang-switcher">
+            <button
+              className={`mobile-lang-btn ${currentLang === 'en' ? 'active' : ''}`}
+              onClick={() => { switchLanguage('en'); setIsOpen(false) }}
+            >
+              English
+            </button>
+            <button
+              className={`mobile-lang-btn ${currentLang === 'fr' ? 'active' : ''}`}
+              onClick={() => { switchLanguage('fr'); setIsOpen(false) }}
+            >
+              Français
+            </button>
+            <button
+              className={`mobile-lang-btn ${currentLang === 'ar' ? 'active' : ''}`}
+              onClick={() => { switchLanguage('ar'); setIsOpen(false) }}
+            >
+              العربية
+            </button>
+          </div>
           {!isLoggedIn && (
             <a href="/auth.html" className="mobile-cta btn btn-primary">
-              Sign In
+              {t('nav.signIn')}
             </a>
           )}
         </div>
@@ -213,11 +284,15 @@ function Navbar() {
         .nav-center {
           display: flex;
           align-items: center;
+          justify-content: center;
+          flex: 1;
+          margin: 0 24px;
         }
         .nav-links {
           display: flex;
           list-style: none;
           gap: 8px;
+          flex-shrink: 0;
         }
         .nav-link {
           padding: 10px 18px;
@@ -234,13 +309,78 @@ function Navbar() {
         .nav-actions {
           display: flex;
           align-items: center;
-          gap: 16px;
+          gap: 12px;
         }
         .nav-cta {
           padding: 12px 24px;
           border-radius: 10px;
           font-weight: 600;
         }
+
+        .lang-switcher {
+          position: relative;
+        }
+        .lang-btn {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          background: var(--gray-100);
+          border: 1.5px solid var(--gray-200);
+          border-radius: 10px;
+          padding: 8px 14px;
+          font-size: 0.85rem;
+          font-weight: 700;
+          color: var(--gray-700);
+          cursor: pointer;
+          transition: var(--transition);
+          font-family: inherit;
+        }
+        .lang-btn:hover {
+          background: var(--gray-200);
+          border-color: var(--primary-color);
+          color: var(--primary-color);
+        }
+        .lang-menu {
+          position: absolute;
+          top: calc(100% + 8px);
+          right: 0;
+          background: var(--white);
+          border-radius: 12px;
+          box-shadow: var(--shadow-lg);
+          border: 1px solid var(--gray-100);
+          min-width: 150px;
+          overflow: hidden;
+          z-index: 1003;
+          animation: dropdownFade 0.15s ease;
+        }
+        .lang-menu.rtl {
+          right: auto;
+          left: 0;
+        }
+        .lang-option {
+          display: block;
+          width: 100%;
+          padding: 12px 16px;
+          background: none;
+          border: none;
+          font-size: 0.9rem;
+          font-weight: 500;
+          color: var(--gray-700);
+          cursor: pointer;
+          text-align: left;
+          font-family: inherit;
+          transition: var(--transition);
+        }
+        .lang-option:hover {
+          background: var(--gray-50);
+          color: var(--primary-color);
+        }
+        .lang-option.active {
+          color: var(--primary-color);
+          font-weight: 700;
+          background: rgba(37, 99, 235, 0.05);
+        }
+
         .profile-dropdown {
           position: relative;
         }
@@ -293,7 +433,7 @@ function Navbar() {
           box-shadow: var(--shadow-xl);
           border: 1px solid var(--gray-100);
           animation: dropdownFade 0.2s ease;
-          z-index: 1001;
+          z-index: 1004;
           overflow: hidden;
         }
         @keyframes dropdownFade {
@@ -421,6 +561,30 @@ function Navbar() {
           background: var(--gray-100);
           color: var(--primary-color);
         }
+        .mobile-lang-switcher {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 16px;
+          padding: 0 8px;
+        }
+        .mobile-lang-btn {
+          flex: 1;
+          padding: 10px 16px;
+          border-radius: 10px;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          background: var(--gray-100);
+          border: 1.5px solid var(--gray-200);
+          color: var(--gray-700);
+          font-family: inherit;
+          transition: var(--transition);
+        }
+        .mobile-lang-btn.active {
+          background: var(--primary-color);
+          border-color: var(--primary-color);
+          color: white;
+        }
         .mobile-cta {
           display: block;
           text-align: center;
@@ -437,6 +601,9 @@ function Navbar() {
         }
         @media (max-width: 1024px) {
           .nav-center {
+            display: none;
+          }
+          .lang-switcher {
             display: none;
           }
           .nav-cta {

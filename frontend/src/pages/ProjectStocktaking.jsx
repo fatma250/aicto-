@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
-import { FaPlus, FaCheck, FaFilter, FaTimes, FaLightbulb, FaGlobeAmericas, FaHeart, FaCity, FaRocket, FaMicrochip, FaShieldAlt, FaLeaf } from 'react-icons/fa'
+import { Link } from 'react-router-dom'
+import { FaPlus, FaCheck, FaFilter, FaTimes, FaLightbulb, FaGlobeAmericas, FaHeart, FaCity, FaRocket, FaMicrochip, FaShieldAlt, FaLeaf, FaSearch, FaArrowRight } from 'react-icons/fa'
+import { toast } from 'react-toastify'
+import SearchBar from '../components/SearchBar'
 
 const API_BASE = 'http://localhost:8000'
 
@@ -33,7 +36,7 @@ const arabCountries = [
 
 const getCountryName = (id, countriesList) => {
   const country = countriesList.find(c => c.id === id)
-  return country ? country.country : null
+  return country ? country.name : null
 }
 
 const getCountryRegion = (countryName) => {
@@ -50,12 +53,16 @@ const getSectorInfo = (sector) => {
   const map = {
     'Health':       { class: 'health', icon: <FaHeart /> },
     'EduTech':      { class: 'edu',    icon: <FaLightbulb /> },
+    'Education':    { class: 'edu',    icon: <FaLightbulb /> },
     'AgriTech':     { class: 'agri',   icon: <FaGlobeAmericas /> },
+    'Agriculture':  { class: 'agri',   icon: <FaGlobeAmericas /> },
     'Finance':      { class: 'fin',    icon: <FaCity /> },
     'Transportation': { class: 'trans',  icon: <FaRocket /> },
     'Energy':       { class: 'energy', icon: <FaLightbulb /> },
     'Environment':  { class: 'env',    icon: <FaLeaf /> },
-    'Security':     { class: 'security', icon: <FaShieldAlt /> }
+    'Security':     { class: 'security', icon: <FaShieldAlt /> },
+    'SmartCities':  { class: 'fin', icon: <FaCity /> },
+    'Industry':     { class: 'trans', icon: <FaRocket /> }
   }
   return map[sector] || { class: 'default', icon: <FaMicrochip /> }
 }
@@ -73,21 +80,40 @@ function ProjectStocktaking() {
   const [error, setError] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
-    title: '', description: '', year_of_implementation: '', status: 'active',
-    sector: '', technology: '', sdg_alignment: '',
-    uploaded_documents: '', country_id: ''
+    title: '', description: '', start_date: '', end_date: '', status: 'ongoing',
+    sector: '', technology: '', sdg_alignment: '', country_id: '',
+    files: []
   })
   const [user, setUser] = useState(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [allStakeholders, setAllStakeholders] = useState([])
+  const [selectedStakeholders, setSelectedStakeholders] = useState([])
+  const [showAddStakeholder, setShowAddStakeholder] = useState(false)
+  const [newStakeholder, setNewStakeholder] = useState({ name: '', type: '', country: '', website: '', contact_email: '' })
   const [filterCountry, setFilterCountry] = useState('')
   const [filterSector, setFilterSector] = useState('')
   const [filterSdg, setFilterSdg] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [stakeholderSearch, setStakeholderSearch] = useState('')
+
+  const filteredExistingStakeholders = allStakeholders.filter(s => 
+    s.name.toLowerCase().includes(stakeholderSearch.toLowerCase()) &&
+    !selectedStakeholders.some(ss => ss.stakeholder_id === s.id)
+  )
 
   useEffect(() => {
-    fetchProjects()
+    fetchProjects(filterCountry)
     fetchCountries()
+    fetchStakeholders()
     checkAuth()
-  }, [])
+  }, [filterCountry])
+
+  const fetchStakeholders = async () => {
+    try {
+      const response = await fetch(`${API_BASE}/api/stakeholders/`)
+      if (response.ok) setAllStakeholders(await response.json())
+    } catch (err) { console.error('Failed to fetch stakeholders:', err) }
+  }
 
   const checkAuth = () => {
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
@@ -104,60 +130,62 @@ function ProjectStocktaking() {
     } catch (err) { console.error('Failed to fetch countries:', err) }
   }
 
-  const fetchProjects = async () => {
+  const fetchProjects = async (countryName = '') => {
     try {
       setLoading(true)
-      const response = await fetch(`${API_BASE}/api/projects/`)
+      const url = countryName 
+        ? `${API_BASE}/api/projects/?country=${encodeURIComponent(countryName)}`
+        : `${API_BASE}/api/projects/`
+      const response = await fetch(url)
       if (!response.ok) throw new Error('Failed to fetch projects')
       setProjects(await response.json())
       setError(null)
     } catch (err) { setError(err.message) } finally { setLoading(false) }
   }
 
+  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
+
+  const handleFileChange = (e) => {
+    setFormData({ ...formData, files: Array.from(e.target.files) })
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
-    if (!token) { alert('Please login to submit a project'); return }
+    if (!token) { toast.error('Please login to submit a project'); return }
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
     let userId = null
-    let userCountry = ''
-    let userCity = ''
-    let userOrg = ''
     if (storedUser) {
       try {
         const u = JSON.parse(storedUser)
         userId = u.id
-        userCountry = u.country || ''
-        userCity = u.city || ''
-        userOrg = u.organization_name || ''
       } catch {}
     }
-    if (!userId) { alert('User info not found. Please login again.'); return }
+    if (!userId) { toast.error('User info not found. Please login again.'); return }
 
     try {
       const projectData = {
         title: formData.title,
-        organization: userOrg,
         country_id: formData.country_id ? parseInt(formData.country_id) : null,
         sector: formData.sector,
-        technology: formData.technology,
+        ai_technology: formData.technology,
         user_id: userId,
-        status: formData.status || 'active',
-        year_of_implementation: formData.year_of_implementation ? parseInt(formData.year_of_implementation) : null,
-        uploaded_documents: formData.uploaded_documents || null,
+        status: 'pending',
+        start_date: formData.start_date || null,
+        end_date: formData.end_date || null,
       }
       if (formData.description) projectData.description = formData.description
       if (formData.sdg_alignment) projectData.sdg_alignment = formData.sdg_alignment
-      
-      const response = await fetch(`${API_BASE}/api/projects/`, {
+
+      const response = await fetch(`${API_BASE}/api/projects/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
         body: JSON.stringify(projectData)
       })
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        let message = 'Failed to create project'
+        const errorData = await response.json()
+        let message = 'Failed to submit project'
         if (response.status === 422 && Array.isArray(errorData.detail)) {
           message = errorData.detail.map(e => `${e.loc?.join('.') || 'field'}: ${e.msg}`).join('\n')
         } else if (typeof errorData.detail === 'string') {
@@ -166,710 +194,997 @@ function ProjectStocktaking() {
         throw new Error(message)
       }
 
-      await response.json()
+      const project = await response.json()
+
+      // Upload files if any
+      if (formData.files && formData.files.length > 0) {
+        const fileFormData = new FormData()
+        formData.files.forEach(file => {
+          fileFormData.append('files', file)
+        })
+
+        try {
+          await fetch(`${API_BASE}/api/projects/${project.id}/documents`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` },
+            body: fileFormData
+          })
+        } catch (err) {
+          console.error('Failed to upload files:', err)
+          toast.warning('Project created but file upload failed.')
+        }
+      }
+
+      for (const s of selectedStakeholders) {
+        try {
+          await fetch(`${API_BASE}/api/projects/${project.id}/stakeholders/${s.stakeholder_id}?role=${s.role}`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}` }
+          })
+        } catch (err) {
+          console.error(`Failed to link stakeholder ${s.stakeholder_id}:`, err)
+        }
+      }
+
+      toast.success('Your initiative has been submitted for moderation! It will appear publicly once approved.', {
+        icon: '🚀'
+      })
       setShowForm(false)
+      setSelectedStakeholders([])
       setFormData({
-        title: '', description: '', year_of_implementation: '', status: 'active',
-        sector: '', technology: '', sdg_alignment: '',
-        uploaded_documents: '', country_id: ''
+        title: '', description: '', start_date: '', end_date: '', status: 'ongoing',
+        sector: '', technology: '', sdg_alignment: '', country_id: '',
+        files: []
       })
       fetchProjects()
     } catch (err) {
       console.error('Error creating project:', err)
-      alert('Error: ' + err.message)
+      toast.error('Error: ' + err.message)
     }
   }
 
-  const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value })
+  const toggleStakeholder = (stakeholderId) => {
+    setSelectedStakeholders(prev =>
+      prev.some(s => s.stakeholder_id === stakeholderId)
+        ? prev.filter(s => s.stakeholder_id !== stakeholderId)
+        : [...prev, { stakeholder_id: stakeholderId, role: 'partner' }]
+    )
+  }
 
-  const clearFilters = () => { setFilterCountry(''); setFilterSector(''); setFilterSdg('') }
+  const updateStakeholderRole = (stakeholderId, role) => {
+    setSelectedStakeholders(prev =>
+      prev.map(s => s.stakeholder_id === stakeholderId ? { ...s, role } : s)
+    )
+  }
 
-  const hasActiveFilters = filterCountry || filterSector || filterSdg
+  const handleNewStakeholderChange = (e) => {
+    setNewStakeholder({ ...newStakeholder, [e.target.name]: e.target.value })
+  }
+
+  const addNewStakeholder = async () => {
+    if (!newStakeholder.name.trim() || !newStakeholder.type) {
+      toast.warning('Please fill in required fields (Name and Type)')
+      return
+    }
+    const token = localStorage.getItem('access_token') || sessionStorage.getItem('access_token')
+    try {
+      const res = await fetch(`${API_BASE}/api/stakeholders/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify(newStakeholder)
+      })
+      if (!res.ok) throw new Error('Failed to create stakeholder')
+      const created = await res.json()
+      
+      // Update local lists
+      setAllStakeholders(prev => [created, ...prev])
+      setSelectedStakeholders(prev => [...prev, { stakeholder_id: created.id, role: 'partner' }])
+      
+      // Reset and close
+      setNewStakeholder({ name: '', type: '', country: '', website: '', contact_email: '' })
+      setShowAddStakeholder(false)
+      toast.success('New organization created and added to your selection!')
+    } catch (err) {
+      toast.error('Error: ' + err.message)
+    }
+  }
+
+  const clearFilters = () => { setFilterCountry(''); setFilterSector(''); setFilterSdg(''); setSearchQuery('') }
 
   const filteredProjects = projects.filter(p => {
-    const countryName = getCountryName(p.country_id, countries)
-    if (filterCountry && countryName !== filterCountry) return false
     if (filterSector && p.sector !== filterSector) return false
     if (filterSdg && p.sdg_alignment !== filterSdg) return false
+    if (searchQuery) {
+      const searchLower = searchQuery.toLowerCase()
+      const titleMatch = p.title.toLowerCase().includes(searchLower)
+      const descMatch = p.description?.toLowerCase().includes(searchLower)
+      const orgMatch = p.stakeholders?.some(s => s.stakeholder.name.toLowerCase().includes(searchLower))
+      if (!titleMatch && !descMatch && !orgMatch) return false
+    }
     return true
   })
 
+  const formatDate = (dateStr) => {
+    if (!dateStr) return 'Ongoing'
+    return new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short' })
+  }
+
   return (
-    <div className="project-stocktaking">
-      <section className="page-hero">
-        <div className="page-hero-bg"></div>
-        <div className="container">
-          <div className="page-hero-content">
-            <h1>Project Stocktaking</h1>
-            <p>Register and share AI projects aligned with the Arab Common AI Strategy</p>
+    <div className="modern-projects">
+      {/* Dynamic Hero */}
+      <section className="projects-hero">
+        <div className="animated-blobs">
+          <div className="blob blob-1"></div>
+          <div className="blob blob-2"></div>
+        </div>
+        
+        <div className="container hero-container">
+          <div className="hero-content animate-up">
+            <div className="hero-badge">
+              <FaRocket />
+              <span>Regional Activity</span>
+            </div>
+            <h1>Project <span className="text-gradient">Stocktaking</span></h1>
+            <p>Discover real-world AI initiatives across 22 Arab countries, from desert agriculture to smart cities.</p>
           </div>
         </div>
       </section>
 
-      <section className="projects-content section">
+      {/* Main Body */}
+      <section className="projects-body">
         <div className="container">
-          <div className="projects-page-header">
-            <div>
-              <div className="projects-page-title">Projects</div>
-              <div className="projects-page-count">{filteredProjects.length} project{filteredProjects.length !== 1 ? 's' : ''} found</div>
-            </div>
-            <div className="projects-header-actions">
+          {/* Action Bar */}
+          <div className="projects-action-bar animate-up delay-1">
+            <SearchBar 
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Search projects, descriptions or organizations..."
+              className="projects-search"
+            />
+            
+            <div className="action-buttons">
+              <button className={`filter-btn ${filtersOpen ? 'active' : ''}`} onClick={() => setFiltersOpen(!filtersOpen)}>
+                <FaFilter /> Filters
+                {(filterCountry || filterSector || filterSdg) && <span className="badge-dot"></span>}
+              </button>
+              
               {user && (
-                <button className="submit-project-btn" onClick={() => setShowForm(!showForm)}>
-                  <FaPlus /> Submit Project
+                <button className="submit-btn" onClick={() => setShowForm(!showForm)}>
+                  <FaPlus /> {showForm ? 'Close Form' : 'Submit Project'}
                 </button>
               )}
-              <button className={`filter-toggle-btn ${filtersOpen ? 'active' : ''}`} onClick={() => setFiltersOpen(!filtersOpen)}>
-                <FaFilter /> Filters
-                {hasActiveFilters && <span className="filter-badge">{[filterCountry, filterSector, filterSdg].filter(Boolean).length}</span>}
-              </button>
             </div>
           </div>
 
-          {hasActiveFilters && (
-            <div className="active-filters-bar">
-              {filterCountry && (
-                <span className="filter-tag">Country: {filterCountry} <button onClick={() => setFilterCountry('')}><FaTimes size={10} /></button></span>
-              )}
-              {filterSector && (
-                <span className="filter-tag">Sector: {filterSector} <button onClick={() => setFilterSector('')}><FaTimes size={10} /></button></span>
-              )}
-              {filterSdg && (
-                <span className="filter-tag">SDG: {filterSdg} <button onClick={() => setFilterSdg('')}><FaTimes size={10} /></button></span>
-              )}
-              <button className="clear-all-btn" onClick={clearFilters}>Clear all</button>
-            </div>
-          )}
-
+          {/* Expanded Filters */}
           {filtersOpen && (
-            <div className="filters-panel">
+            <div className="modern-filters-panel animate-up">
               <div className="filters-grid">
-                <div className="filter-group">
+                <div className="filter-item">
                   <label>Country</label>
                   <select value={filterCountry} onChange={e => setFilterCountry(e.target.value)}>
-                    <option value="">All countries</option>
+                    <option value="">All Countries</option>
                     {arabCountries.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
-                <div className="filter-group">
+                <div className="filter-item">
                   <label>Sector</label>
                   <select value={filterSector} onChange={e => setFilterSector(e.target.value)}>
-                    <option value="">All sectors</option>
+                    <option value="">All Sectors</option>
                     {sectors.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
-                <div className="filter-group">
-                  <label>SDG</label>
+                <div className="filter-item">
+                  <label>SDG Alignment</label>
                   <select value={filterSdg} onChange={e => setFilterSdg(e.target.value)}>
                     <option value="">All SDGs</option>
-                    {sdgs.map(sdg => <option key={sdg} value={sdg}>{sdg}</option>)}
+                    {sdgs.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
               </div>
+              <button className="clear-filters-link" onClick={clearFilters}>Reset all filters</button>
             </div>
           )}
 
+          {/* Submission Form */}
           {showForm && user && (
-            <div className="form-card">
+            <div className="modern-form-card animate-up">
               <div className="form-header">
-                <h3>Submit New Project</h3>
-                <p>Share your AI project with the community</p>
+                <h3>Share Your Initiative</h3>
+                <p>Provide details about your AI project to include it in the regional stocktaking portal.</p>
               </div>
 
-              <div className="user-info-bar">
-                <div className="user-info-item">
-                  <span className="user-info-label">Organization</span>
-                  <span className="user-info-value">{user.organization_name || 'N/A'}</span>
-                </div>
-                <div className="user-info-item">
-                  <span className="user-info-label">Country</span>
-                  <span className="user-info-value">{user.country || 'N/A'}</span>
-                </div>
-                <div className="user-info-item">
-                  <span className="user-info-label">City</span>
-                  <span className="user-info-value">{user.city || 'N/A'}</span>
-                </div>
-              </div>
-
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} className="project-form">
                 <div className="form-grid">
-                  <div className="form-group">
+                  <div className="field">
                     <label>Project Title *</label>
-                    <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="Enter project title" />
+                    <input type="text" name="title" value={formData.title} onChange={handleChange} required placeholder="Title of the project" />
                   </div>
-                  <div className="form-group">
-                    <label>Year of Implementation</label>
-                    <input type="number" name="year_of_implementation" value={formData.year_of_implementation} onChange={handleChange} placeholder="2025" min="2020" max="2030" />
+                  <div className="field">
+                    <label>Start Date</label>
+                    <input type="date" name="start_date" value={formData.start_date} onChange={handleChange} />
                   </div>
-                  <div className="form-group">
-                    <label>Project Status</label>
-                    <select name="status" value={formData.status} onChange={handleChange}>
-                      <option value="active">Ongoing</option>
-                      <option value="completed">Completed</option>
-                      <option value="planned">Planned</option>
-                    </select>
+                  <div className="field">
+                    <label>End Date (Optional)</label>
+                    <input type="date" name="end_date" value={formData.end_date} onChange={handleChange} />
                   </div>
-                  <div className="form-group">
-                    <label>Country</label>
+                  <div className="field">
+                    <label>Target Country</label>
                     <select name="country_id" value={formData.country_id} onChange={handleChange}>
-                      <option value="">Select country (optional)</option>
+                      <option value="">Select Country</option>
                       {countries.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
-                  <div className="form-group">
-                    <label>Sector *</label>
+                  <div className="field">
+                    <label>Primary Sector *</label>
                     <select name="sector" value={formData.sector} onChange={handleChange} required>
-                      <option value="">Select sector</option>
-                      <option value="Health">Health</option>
-                      <option value="Agriculture">Agriculture</option>
-                      <option value="Education">Education</option>
-                      <option value="Finance">Finance</option>
-                      <option value="SmartCities">Smart Cities</option>
-                      <option value="Industry">Industry</option>
-                      <option value="Environment">Environment</option>
+                      <option value="">Choose Sector</option>
+                      {sectors.map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </div>
-                  <div className="form-group">
-                    <label>AI Technology *</label>
+                  <div className="field">
+                    <label>Core AI Technology *</label>
                     <select name="technology" value={formData.technology} onChange={handleChange} required>
-                      <option value="">Select technology</option>
-                      <option value="Machine Learning">Machine Learning</option>
-                      <option value="Deep Learning">Deep Learning</option>
-                      <option value="NLP">NLP</option>
-                      <option value="Computer Vision">Computer Vision</option>
-                      <option value="Robotics">Robotics</option>
-                      <option value="Reinforcement Learning">Reinforcement Learning</option>
-                    </select>
-                  </div>
-                  <div className="form-group">
-                    <label>SDG Alignment</label>
-                    <select name="sdg_alignment" value={formData.sdg_alignment} onChange={handleChange}>
-                      <option value="">Select SDG</option>
-                      {sdgs.map(sdg => <option key={sdg} value={sdg}>{sdg}</option>)}
+                      <option value="">Choose Technology</option>
+                      {technologies.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                 </div>
 
-                <div className="form-group full-width">
-                  <label>Project Description *</label>
-                  <textarea name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder="Describe your project in detail..."></textarea>
+                <div className="field full">
+                  <label>SDG Alignment</label>
+                  <select name="sdg_alignment" value={formData.sdg_alignment} onChange={handleChange}>
+                    <option value="">Select SDG</option>
+                    {sdgs.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
                 </div>
 
-                 <div className="form-group full-width">
-                  <label>Upload Documents (PDF, Whitepapers, Images)</label>
-                  <input type="text" name="uploaded_documents" value={formData.uploaded_documents} onChange={handleChange} placeholder="Document URLs or descriptions" />
+                <div className="field full">
+                  <label>Description *</label>
+                  <textarea name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder="Briefly explain the project goals, impact and current progress..."></textarea>
                 </div>
 
-                <div className="form-actions">
-                  <button type="button" className="btn btn-secondary" onClick={() => setShowForm(false)}>Cancel</button>
-                  <button type="submit" className="btn btn-primary"><FaCheck /> Submit Project</button>
+                <div className="field full">
+                  <label>Attachments (PDF, Images, etc.)</label>
+                  <div className="file-upload-wrapper">
+                    <input 
+                      type="file" 
+                      multiple 
+                      onChange={handleFileChange} 
+                      className="file-input-hidden"
+                      id="project-files"
+                    />
+                    <label htmlFor="project-files" className="file-upload-label">
+                      <FaPlus className="upload-icon" />
+                      <span>{formData.files.length > 0 ? `${formData.files.length} files selected` : 'Click to select files'}</span>
+                    </label>
+                    {formData.files.length > 0 && (
+                      <div className="file-preview-list">
+                        {formData.files.map((f, idx) => (
+                          <div key={idx} className="file-preview-item">
+                            <span className="file-name">{f.name}</span>
+                            <span className="file-size">({(f.size / 1024).toFixed(1)} KB)</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="field full stakeholders-field">
+                  <label>Project Stakeholders *</label>
+                  <p className="field-hint">Select the organizations involved in this project and define their roles.</p>
+                  
+                  <div className="multi-choice-container">
+                    <div className="list-search-wrapper">
+                      <FaSearch className="search-icon" />
+                      <input 
+                        type="text" 
+                        placeholder="Filter organizations..." 
+                        value={stakeholderSearch}
+                        onChange={(e) => setStakeholderSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="stakeholders-multi-list">
+                      {allStakeholders
+                        .filter(s => s.name.toLowerCase().includes(stakeholderSearch.toLowerCase()))
+                        .map(s => {
+                          const isSelected = selectedStakeholders.some(ss => ss.stakeholder_id === s.id)
+                          return (
+                            <div key={s.id} className={`list-choice-item ${isSelected ? 'selected' : ''}`}>
+                              <div className="item-main-info" onClick={() => toggleStakeholder(s.id)}>
+                                <div className={`custom-checkbox ${isSelected ? 'checked' : ''}`}>
+                                  {isSelected && <FaCheck />}
+                                </div>
+                                <div className="org-details">
+                                  <span className="org-name">{s.name}</span>
+                                  <span className="org-meta">{s.type} · {s.country}</span>
+                                </div>
+                              </div>
+                              
+                              {isSelected && (
+                                <div className="role-picker">
+                                  <label>Role:</label>
+                                  <select 
+                                    value={selectedStakeholders.find(ss => ss.stakeholder_id === s.id)?.role || 'partner'}
+                                    onChange={(e) => updateStakeholderRole(s.id, e.target.value)}
+                                  >
+                                    <option value="partner">Partner</option>
+                                    <option value="developer">Developer</option>
+                                    <option value="research">Research</option>
+                                    <option value="funding">Funding</option>
+                                  </select>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
+                      {allStakeholders.filter(s => s.name.toLowerCase().includes(stakeholderSearch.toLowerCase())).length === 0 && (
+                        <div className="no-results-msg">No organizations matching your search.</div>
+                      )}
+                    </div>
+
+                    <div className="list-footer">
+                      <button type="button" className="btn-create-new" onClick={() => setShowAddStakeholder(true)}>
+                        <FaPlus /> Can't find an organization? Create new
+                      </button>
+                    </div>
+                  </div>
+
+                  {showAddStakeholder && (
+                    <div className="new-stakeholder-modal-overlay">
+                      <div className="new-stakeholder-modal">
+                        <div className="modal-header">
+                          <h3>Create New Organization</h3>
+                          <button type="button" className="close-btn" onClick={() => setShowAddStakeholder(false)}><FaTimes /></button>
+                        </div>
+                        <div className="modal-body">
+                          <div className="form-grid-mini">
+                            <div className="field">
+                              <label>Name *</label>
+                              <input name="name" value={newStakeholder.name} onChange={handleNewStakeholderChange} placeholder="e.g. AI Research Lab" required />
+                            </div>
+                            <div className="field">
+                              <label>Type *</label>
+                              <select name="type" value={newStakeholder.type} onChange={handleNewStakeholderChange} required>
+                                <option value="">Select Type</option>
+                                <option value="startup">Startup</option>
+                                <option value="university">University</option>
+                                <option value="government">Government</option>
+                                <option value="NGO">NGO</option>
+                                <option value="lab">Research Lab</option>
+                                <option value="company">Company</option>
+                              </select>
+                            </div>
+                            <div className="field">
+                              <label>Country</label>
+                              <input name="country" value={newStakeholder.country} onChange={handleNewStakeholderChange} placeholder="Country name" />
+                            </div>
+                            <div className="field">
+                              <label>Website</label>
+                              <input name="website" value={newStakeholder.website} onChange={handleNewStakeholderChange} placeholder="https://..." />
+                            </div>
+                          </div>
+                        </div>
+                        <div className="modal-footer">
+                          <button type="button" className="cancel-btn" onClick={() => setShowAddStakeholder(false)}>Cancel</button>
+                          <button type="button" className="add-btn" onClick={addNewStakeholder}>Create & Add</button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="form-footer">
+                  <button type="button" className="cancel-btn" onClick={() => setShowForm(false)}>Discard</button>
+                  <button type="submit" className="submit-action-btn">Submit Initiative <FaArrowRight /></button>
                 </div>
               </form>
             </div>
           )}
 
-          {loading ? (
-            <div className="projects-loading"><div className="spinner"></div><p>Loading projects...</p></div>
-          ) : error ? (
-            <p className="projects-error">Error: {error}</p>
-          ) : filteredProjects.length === 0 ? (
-            <div className="projects-empty">
-              <FaRocket size={32} />
-              <h3>No projects found</h3>
-              <p>{hasActiveFilters ? 'Try adjusting your filters' : user ? 'Submit the first project!' : 'Sign in to submit a project'}</p>
-              {hasActiveFilters && <button className="clear-all-btn-inline" onClick={clearFilters}>Clear all filters</button>}
-            </div>
-          ) : (
-            <div className="projects-grid">
-              {filteredProjects.map((p, i) => {
-                const info = getSectorInfo(p.sector)
-                const countryName = getCountryName(p.country_id, countries) || 'Unknown'
-                const region = getCountryRegion(countryName)
-                return (
-                  <div key={p.id} className="project-card-new" style={{ animationDelay: `${Math.min(i * 0.05, 0.35)}s` }}>
-                    <div className="card-top-row">
-                      <div className={`card-sector-icon ${info.class}`}>{info.icon}</div>
-                      <span className={`card-sector-badge ${info.class}`}>{p.sector}</span>
+          {/* Results Grid */}
+          <div className="results-grid animate-up delay-2">
+            {loading ? (
+              <div className="loading-state">
+                <div className="spinner"></div>
+                <p>Loading projects...</p>
+              </div>
+            ) : filteredProjects.length > 0 ? (
+              <div className="modern-projects-grid">
+                {filteredProjects.map((p, i) => {
+                  const info = getSectorInfo(p.sector)
+                  const countryName = getCountryName(p.country_id, countries) || 'Regional'
+                  const region = getCountryRegion(countryName)
+                  return (
+                    <div key={p.id} className="modern-project-card" style={{ animationDelay: `${i * 0.05}s` }}>
+                      <div className="card-top">
+                        <div className={`sector-icon-box ${info.class}`}>
+                          {info.icon}
+                        </div>
+                        <span className="status-dot-badge">
+                          <span className={`dot ${p.status}`}></span>
+                          {p.status || 'Active'}
+                        </span>
+                      </div>
+                      
+                      <div className="card-mid">
+                        <span className="sector-text">{p.sector}</span>
+                        <h3>{p.title}</h3>
+                        <p className="project-dates">
+                          {formatDate(p.start_date)} — {formatDate(p.end_date)}
+                        </p>
+                        <p className="country-tag">{countryName} · {region}</p>
+                      </div>
+
+                      <div className="stakeholders-list">
+                        <div className="stakeholder-avatars">
+                          {p.stakeholders && p.stakeholders.slice(0, 3).map((assoc, idx) => (
+                            <div key={idx} className="stakeholder-tag" title={assoc.stakeholder.name}>
+                              {assoc.stakeholder.name.substring(0, 2).toUpperCase()}
+                            </div>
+                          ))}
+                          {p.stakeholders && p.stakeholders.length > 3 && (
+                            <div className="stakeholder-tag more">+{p.stakeholders.length - 3}</div>
+                          )}
+                        </div>
+                        <span className="stakeholder-count">
+                          {p.stakeholders?.length || 0} Stakeholder(s)
+                        </span>
+                      </div>
+
+                      <div className="card-bottom">
+                        <div className="meta-info">
+                          <div className="meta-col">
+                            <span className="meta-label">Technology</span>
+                            <span className="meta-value">{p.ai_technology}</span>
+                          </div>
+                        </div>
+                        <div className="sdg-badge">
+                          {getSDGNumber(p.sdg_alignment) || 'N/A'}
+                        </div>
+                      </div>
+
+                      <div className="card-actions">
+                        <Link to={`/project/${p.id}`} className="learn-more-btn">
+                          Learn More <FaArrowRight />
+                        </Link>
+                      </div>
                     </div>
-                    <h3 className="card-project-title">{p.title}</h3>
-                    <p className="card-project-org">{p.organization} · {countryName}</p>
-                    <div className="card-stats">
-                      <div className="card-stat">
-                        <div className="card-stat-label">Technology</div>
-                        <div className="card-stat-value">{p.technology}</div>
-                      </div>
-                      <div className="card-stat">
-                        <div className="card-stat-label">SDG</div>
-                        <div className="card-stat-value sdg-color">{getSDGNumber(p.sdg_alignment)}</div>
-                      </div>
-                      <div className="card-stat">
-                        <div className="card-stat-label">Status</div>
-                        <div className="card-stat-value status-active">{p.status || 'Active'}</div>
-                      </div>
-                      <div className="card-stat">
-                        <div className="card-stat-label">Region</div>
-                        <div className="card-stat-value">{region}</div>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="no-results-card">
+                <div className="no-results-icon">🚀</div>
+                <h3>No projects found</h3>
+                <p>Your search returned no matches. Try a different query or submit your own project.</p>
+                <button className="reset-btn" onClick={clearFilters}>Reset Filters</button>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
       <style>{`
-        .page-hero {
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        .modern-projects {
+          --p-primary: #2563eb;
+          --p-secondary: #0f172a;
+          --p-text: #1e293b;
+          --p-text-light: #64728b;
+          
+          font-family: 'Outfit', sans-serif;
+          color: var(--p-text);
+          background: #fff;
+          min-height: 100vh;
+        }
+
+        .container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 24px;
+        }
+
+        /* Hero */
+        .projects-hero {
           position: relative;
-          padding: 80px 0;
-          background: var(--gray-900);
+          padding: 120px 0 80px;
+          background: #fff;
           overflow: hidden;
-        }
-        .page-hero-bg {
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(124, 58, 237, 0.2), transparent);
-        }
-        .page-hero-content {
-          position: relative;
-          z-index: 1;
           text-align: center;
         }
-        .page-hero h1 {
-          font-size: 3rem;
-          font-weight: 800;
-          color: white;
-          margin-bottom: 16px;
-        }
-        .page-hero p {
-          font-size: 1.2rem;
-          color: var(--gray-400);
-          max-width: 600px;
-          margin: 0 auto;
-        }
 
-        .projects-content {
-          padding: 32px 0 60px;
-        }
-
-        .projects-page-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 28px;
-          flex-wrap: wrap;
-          gap: 16px;
-          position: relative;
-          z-index: 1;
-        }
-        .projects-page-title {
-          font-size: 1.5rem;
-          font-weight: 800;
-          color: var(--gray-900);
-          letter-spacing: -0.02em;
-        }
-        .projects-page-count {
-          font-size: 0.85rem;
-          color: var(--gray-500);
-          margin-top: 2px;
-        }
-        .projects-header-actions {
-          display: flex;
-          gap: 10px;
-          align-items: center;
-          flex-shrink: 0;
-        }
-        .submit-project-btn {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 20px;
-          border-radius: 12px;
-          background: var(--primary-color);
-          color: #fff;
-          border: none;
-          font-weight: 600;
-          font-size: 0.88rem;
-          cursor: pointer;
-          transition: all 0.2s;
-          font-family: inherit;
-          box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-        }
-        .submit-project-btn:hover {
-          background: var(--primary-dark);
-          box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-          transform: translateY(-1px);
-        }
-        .submit-project-btn:active {
-          transform: translateY(0);
-        }
-        .filter-toggle-btn {
-          display: flex;
-          align-items: center;
-          gap: 7px;
-          padding: 10px 18px;
-          border-radius: 12px;
-          border: 1.5px solid var(--gray-200);
-          background: var(--white);
-          color: var(--gray-600);
-          font-weight: 600;
-          font-size: 0.85rem;
-          cursor: pointer;
-          transition: all 0.2s;
-          font-family: inherit;
-          position: relative;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-        }
-        .filter-toggle-btn:hover {
-          border-color: var(--gray-300);
-          color: var(--gray-800);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
-        .filter-toggle-btn.active {
-          border-color: var(--primary-color);
-          color: var(--primary-color);
-          background: rgba(37, 99, 235, 0.05);
-        }
-        .filter-badge {
+        .animated-blobs {
           position: absolute;
-          top: -6px;
-          right: -6px;
-          width: 20px;
-          height: 20px;
-          background: var(--primary-color);
-          color: #fff;
-          border-radius: 50%;
-          font-size: 0.65rem;
-          font-weight: 700;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          width: 100%; height: 100%;
+          top: 0; left: 0;
+          filter: blur(70px);
+          opacity: 0.3;
         }
 
-        .active-filters-bar {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin-bottom: 16px;
-          padding: 12px 16px;
-          background: var(--white);
-          border-radius: 12px;
-          border: 1px solid var(--gray-100);
-          animation: filterSlideIn 0.3s ease both;
+        .blob {
+          position: absolute;
+          border-radius: 50%;
+          background: var(--p-primary);
+          animation: float 15s infinite alternate;
         }
-        @keyframes filterSlideIn {
-          from { opacity: 0; transform: translateY(-8px); }
-          to   { opacity: 1; transform: translateY(0); }
+
+        .blob-1 { width: 300px; height: 300px; top: -50px; left: 5%; background: #60a5fa; }
+        .blob-2 { width: 250px; height: 250px; bottom: -50px; right: 5%; background: #93c5fd; animation-delay: -5s; }
+
+        @keyframes float {
+          0% { transform: translate(0, 0) scale(1); }
+          100% { transform: translate(40px, 20px) scale(1.1); }
         }
-        .filter-tag {
+
+        .hero-container { position: relative; z-index: 2; }
+
+        .hero-badge {
           display: inline-flex;
           align-items: center;
-          gap: 6px;
-          padding: 4px 12px;
+          gap: 8px;
+          padding: 6px 16px;
           background: rgba(37, 99, 235, 0.08);
-          color: var(--primary-color);
-          border-radius: 999px;
-          font-size: 0.78rem;
-          font-weight: 600;
-        }
-        .filter-tag button {
-          display: flex;
-          align-items: center;
-          background: none;
-          border: none;
-          color: var(--primary-color);
-          cursor: pointer;
-          padding: 2px;
-          border-radius: 50%;
-          transition: all 0.2s;
-        }
-        .filter-tag button:hover { background: rgba(37, 99, 235, 0.15); }
-        .clear-all-btn {
-          background: none;
-          border: none;
-          color: var(--gray-400);
-          font-size: 0.78rem;
-          font-weight: 600;
-          cursor: pointer;
-          padding: 4px 10px;
-          border-radius: 6px;
-          transition: all 0.2s;
-          font-family: inherit;
-          margin-left: auto;
-        }
-        .clear-all-btn:hover { background: var(--gray-100); color: var(--gray-700); }
-        .clear-all-btn-inline {
-          background: var(--white);
-          border: 1.5px solid var(--gray-200);
-          color: var(--gray-600);
-          font-size: 0.85rem;
-          font-weight: 600;
-          cursor: pointer;
-          padding: 10px 20px;
-          border-radius: 12px;
-          transition: all 0.2s;
-          font-family: inherit;
-          margin-top: 8px;
-        }
-        .clear-all-btn-inline:hover {
-          border-color: var(--primary-color);
-          color: var(--primary-color);
+          border-radius: 100px;
+          color: var(--p-primary);
+          font-weight: 700;
+          font-size: 0.8rem;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          margin-bottom: 24px;
         }
 
-        .filters-panel {
-          background: var(--white);
-          border-radius: 14px;
-          padding: 18px 20px;
-          margin-bottom: 20px;
-          border: 1px solid var(--gray-100);
-          box-shadow: var(--shadow);
-          animation: filterSlideIn 0.3s ease both;
+        .projects-hero h1 {
+          font-size: clamp(2.5rem, 5vw, 3.5rem);
+          font-weight: 800;
+          line-height: 1.1;
+          margin-bottom: 24px;
+          letter-spacing: -0.02em;
         }
+
+        .text-gradient {
+          background: linear-gradient(135deg, #2563eb, #60a5fa);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .projects-hero p {
+          font-size: 1.2rem;
+          color: var(--p-text-light);
+          max-width: 700px;
+          margin: 0 auto;
+          line-height: 1.6;
+        }
+
+        /* Action Bar */
+        .projects-body { padding-bottom: 100px; }
+
+        .projects-action-bar {
+          background: #fff;
+          border: 1px solid #f1f5f9;
+          border-radius: 24px;
+          padding: 8px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+          margin-bottom: 40px;
+          margin-top: -30px;
+          position: relative;
+          z-index: 10;
+        }
+
+        .search-box {
+          flex: 1;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 0 20px;
+        }
+
+        .search-icon { color: var(--p-text-light); }
+        .search-box input {
+          flex: 1;
+          border: none;
+          padding: 16px 0;
+          font-size: 1rem;
+          outline: none;
+          font-family: inherit;
+        }
+
+        .action-buttons {
+          display: flex;
+          gap: 8px;
+          padding-right: 8px;
+        }
+
+        .filter-btn, .submit-btn {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 12px 20px;
+          border-radius: 16px;
+          font-weight: 700;
+          font-size: 0.9rem;
+          cursor: pointer;
+          transition: 0.3s;
+          border: none;
+          font-family: inherit;
+        }
+
+        .filter-btn {
+          background: #f8fafc;
+          color: var(--p-secondary);
+          border: 1px solid #f1f5f9;
+          position: relative;
+        }
+        .filter-btn.active { background: #eff6ff; border-color: #bfdbfe; color: var(--p-primary); }
+        .badge-dot { width: 8px; height: 8px; background: var(--p-primary); border-radius: 50%; }
+
+        .submit-btn { background: var(--p-secondary); color: #fff; }
+        .submit-btn:hover { background: #1e293b; transform: translateY(-2px); }
+
+        /* Modern Filters */
+        .modern-filters-panel {
+          background: #f8fafc;
+          border-radius: 24px;
+          padding: 24px;
+          margin-bottom: 32px;
+          border: 1px solid #f1f5f9;
+        }
+
         .filters-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 14px;
-        }
-        .filter-group label {
-          display: block;
-          font-size: 0.75rem;
-          font-weight: 600;
-          color: var(--gray-400);
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-bottom: 6px;
-        }
-        .filter-group select {
-          width: 100%;
-          padding: 9px 12px;
-          border: 1.5px solid var(--gray-200);
-          border-radius: 8px;
-          font-size: 0.85rem;
-          color: var(--gray-700);
-          background: var(--gray-50);
-          font-family: inherit;
-          outline: none;
-          cursor: pointer;
-          transition: all 0.2s;
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-          background-repeat: no-repeat;
-          background-position: right 10px center;
-          padding-right: 32px;
-        }
-        .filter-group select:focus {
-          border-color: var(--primary-color);
-          background-color: var(--white);
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+          gap: 20px;
         }
 
-        .form-card {
-          background: var(--white);
-          border-radius: 20px;
-          padding: 32px;
-          margin-bottom: 36px;
-          box-shadow: var(--shadow-lg);
-          animation: filterSlideIn 0.3s ease both;
+        .filter-item label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--p-text-light); margin-bottom: 8px; letter-spacing: 0.5px; }
+        .filter-item select {
+          width: 100%; padding: 12px 16px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: #fff;
+          font-weight: 600; outline: none; cursor: pointer; font-family: inherit;
         }
-        .user-info-bar {
-          display: flex;
+
+        .clear-filters-link {
+          margin-top: 16px; background: none; border: none; color: var(--p-primary); font-weight: 700; font-size: 0.85rem; cursor: pointer; padding: 0;
+        }
+
+        /* Form Card */
+        .modern-form-card {
+          background: #fff;
+          border-radius: 32px;
+          padding: 40px;
+          margin-bottom: 40px;
+          border: 1px solid #f1f5f9;
+          box-shadow: 0 20px 50px rgba(0,0,0,0.05);
+        }
+
+        .form-header { margin-bottom: 32px; }
+        .form-header h3 { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; }
+        .form-header p { color: var(--p-text-light); }
+
+        .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        .field { display: flex; flex-direction: column; gap: 8px; }
+        .field.full { grid-column: span 2; }
+        .field label { font-weight: 700; font-size: 0.9rem; color: var(--p-secondary); }
+        .field input, .field select, .field textarea {
+          padding: 14px 18px; border-radius: 14px; border: 2px solid #f1f5f9; background: #f8fafc;
+          font-family: inherit; font-size: 1rem; outline: none; transition: 0.2s;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--p-primary); background: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.05); }
+
+        .form-footer {
+          margin-top: 32px; padding-top: 32px; border-top: 1px solid #f1f5f9;
+          display: flex; justify-content: flex-end; gap: 16px;
+        }
+
+        .cancel-btn { background: #f8fafc; border: none; padding: 14px 28px; border-radius: 14px; font-weight: 700; cursor: pointer; color: var(--p-text-light); }
+        .submit-action-btn {
+          background: var(--p-primary); color: #fff; border: none; padding: 14px 28px; border-radius: 14px;
+          font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.3s;
+        }
+        .submit-action-btn:hover { background: #1d4ed8; transform: translateY(-2px); }
+
+        /* Project Grid & Cards */
+        .modern-projects-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
           gap: 24px;
-          flex-wrap: wrap;
-          margin-bottom: 24px;
-          padding: 16px 20px;
-          background: var(--gray-50);
-          border-radius: 12px;
-          border: 1px solid var(--gray-100);
         }
-        .user-info-item {
+
+        .modern-project-card {
+          background: #fff;
+          border-radius: 24px;
+          border: 1px solid #f1f5f9;
+          padding: 24px;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          gap: 20px;
+          transition: 0.3s;
+          animation: fadeUp 0.5s ease both;
         }
-        .user-info-label {
-          font-size: 10px;
-          font-weight: 600;
-          color: var(--gray-400);
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-        }
-        .user-info-value {
-          font-size: 13px;
-          font-weight: 600;
-          color: var(--gray-800);
-        }
-        .form-header { margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--gray-100); }
-        .form-header h3 { font-size: 1.3rem; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
-        .form-header p { color: var(--gray-500); font-size: 0.9rem; }
-        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-        .form-group { margin-bottom: 20px; }
-        .form-group.full-width { grid-column: 1 / -1; }
-        .form-group label { display: block; font-weight: 600; color: var(--gray-700); margin-bottom: 8px; font-size: 0.9rem; }
-        .form-group input, .form-group select, .form-group textarea {
-          width: 100%; padding: 14px 16px; border: 2px solid var(--gray-200); border-radius: 10px;
-          font-size: 0.95rem; transition: all 0.2s; background: var(--gray-50); font-family: inherit;
-        }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-          outline: none; border-color: var(--primary-color); background: var(--white);
-          box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.08);
-        }
-        .form-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--gray-100); }
+        .modern-project-card:hover { transform: translateY(-5px); border-color: #e2e8f0; box-shadow: 0 20px 40px rgba(0,0,0,0.03); }
 
-        /* ── NEW PROJECT CARDS ── */
-        .projects-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 16px;
+        .card-top { display: flex; justify-content: space-between; align-items: center; }
+        .sector-icon-box {
+          width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
         }
+        .status-dot-badge {
+          display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--p-text-light);
+          padding: 4px 12px; background: #f8fafc; border-radius: 100px;
+        }
+        .status-dot-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: #94a3b8; }
+        .status-dot-badge .dot.active { background: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.4); }
 
-        .project-card-new {
-          background: var(--white);
-          border: 1px solid rgba(0,0,0,0.07);
-          border-radius: 16px;
-          padding: 16px;
-          cursor: pointer;
-          transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-          animation: fadeUp 0.4s ease both;
+        .card-mid .sector-text { font-size: 0.75rem; font-weight: 700; color: var(--p-primary); text-transform: uppercase; letter-spacing: 1px; }
+        .card-mid h3 { font-size: 1.25rem; font-weight: 800; margin: 8px 0 4px; line-height: 1.3; }
+        .card-mid .org-text { font-size: 0.9rem; color: var(--p-text-light); font-weight: 500; }
+
+        .card-bottom {
+          margin-top: auto; padding-top: 20px; border-top: 1px solid #f1f5f9;
+          display: flex; justify-content: space-between; align-items: flex-end;
         }
-        .project-card-new:hover {
-          box-shadow: 0 6px 20px rgba(0,0,0,0.08);
-          border-color: rgba(0,0,0,0.14);
-          transform: translateY(-2px);
-        }
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(10px); }
-          to   { opacity: 1; transform: translateY(0); }
+        .meta-info { display: flex; gap: 20px; }
+        .meta-col { display: flex; flex-direction: column; gap: 4px; }
+        .meta-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: var(--p-text-light); letter-spacing: 0.5px; }
+        .meta-value { font-size: 0.85rem; font-weight: 700; color: var(--p-secondary); }
+        .sdg-badge { background: #f1f5f9; padding: 6px 12px; border-radius: 10px; font-size: 0.75rem; font-weight: 800; color: var(--p-secondary); }
+
+        .card-actions {
+          margin-top: 12px;
+          padding-top: 20px;
+          border-top: 1px solid #f1f5f9;
         }
 
-        .card-top-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 14px;
-        }
-        .card-sector-icon {
-          width: 38px;
-          height: 38px;
-          border-radius: 10px;
+        .learn-more-btn {
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 18px;
-          flex-shrink: 0;
-        }
-        .card-sector-badge {
-          font-size: 11px;
-          font-weight: 600;
-          padding: 4px 11px;
-          border-radius: 999px;
-          letter-spacing: 0.02em;
-        }
-        .card-project-title {
-          font-size: 0.92rem;
+          gap: 10px;
+          width: 100%;
+          padding: 12px;
+          background: #f8fafc;
+          color: var(--p-primary);
+          border-radius: 14px;
           font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 3px;
-          line-height: 1.3;
+          text-decoration: none;
+          transition: 0.3s;
+          border: 1.5px solid #e2e8f0;
         }
-        .card-project-org {
-          font-size: 0.78rem;
-          color: var(--gray-500);
-          margin-bottom: 14px;
+        .learn-more-btn:hover {
+          background: var(--p-primary);
+          color: #fff;
+          border-color: var(--p-primary);
+          transform: translateY(-2px);
         }
-        .card-stats {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 6px;
-          border-top: 1px solid rgba(0,0,0,0.07);
-          padding-top: 12px;
+
+        /* Sector Color Classes */
+        .edu { background: #eff6ff; color: #3b82f6; }
+        .agri { background: #ecfdf5; color: #10b981; }
+        .health { background: #fef2f2; color: #ef4444; }
+        .fin { background: #f5f3ff; color: #8b5cf6; }
+        .trans { background: #fff7ed; color: #f97316; }
+        .energy { background: #fffbeb; color: #f59e0b; }
+        .env { background: #f0fdf4; color: #22c55e; }
+        .security { background: #f8fafc; color: #475569; }
+
+        /* Helpers */
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .spinner { width: 40px; height: 40px; border: 3px solid #f1f5f9; border-top-color: var(--p-primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-state { text-align: center; padding: 60px 0; }
+        .no-results-card { text-align: center; background: #fff; padding: 60px; border-radius: 32px; border: 1px solid #f1f5f9; }
+        .no-results-icon { font-size: 3rem; margin-bottom: 16px; }
+        .reset-btn { margin-top: 24px; background: var(--p-primary); color: #fff; border: none; padding: 12px 24px; border-radius: 14px; font-weight: 700; cursor: pointer; }
+
+        .stakeholder-select-wrap {
+          background: #f8fafc; border: 2px solid #f1f5f9; border-radius: 20px; padding: 20px;
+          display: flex; flex-direction: column; gap: 16px;
         }
-        .card-stat {
-          background: var(--gray-50);
-          border-radius: 10px;
-          padding: 8px 10px;
+        
+        /* Multi-Choice List Styles */
+        .multi-choice-container {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          border-radius: 20px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+          margin-bottom: 24px;
         }
-        .card-stat-label {
-          font-size: 10px;
-          font-weight: 500;
-          color: var(--gray-400);
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          margin-bottom: 3px;
-        }
-        .card-stat-value {
-          font-size: 12px;
-          font-weight: 600;
-          color: var(--gray-800);
-        }
-        .card-stat-value.sdg-color {
-          color: var(--secondary-color);
-        }
-        .card-stat-value.status-active {
+
+        .list-search-wrapper {
+          padding: 16px;
+          background: #fff;
+          border-bottom: 1px solid #e2e8f0;
           display: flex;
           align-items: center;
-          gap: 5px;
-          color: #639922;
+          gap: 12px;
         }
-        .card-stat-value.status-active::before {
-          content: '';
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #639922;
-          flex-shrink: 0;
+        .list-search-wrapper input {
+          flex: 1;
+          border: none;
+          outline: none;
+          font-family: inherit;
+          font-size: 0.95rem;
         }
 
-        /* ── Sector Colors ── */
-        .edu    { background: #FAEEDA; color: #633806; }
-        .agri   { background: #E1F5EE; color: #085041; }
-        .health { background: #FAECE7; color: #712B13; }
-        .fin    { background: #E6F1FB; color: #0C447C; }
-        .trans  { background: #FFF3E0; color: #E65100; }
-        .energy { background: #FFFDE7; color: #F57F17; }
-        .env    { background: #E8F5E9; color: #2E7D32; }
-        .security { background: #EEEDFE; color: #3C3489; }
-        .default { background: var(--gray-100); color: var(--gray-700); }
+        .stakeholders-multi-list {
+          max-height: 350px;
+          overflow-y: auto;
+          background: #fff;
+        }
 
-        .projects-loading {
-          text-align: center;
-          padding: 80px 20px;
-          color: var(--gray-500);
+        .list-choice-item {
+          display: flex;
+          flex-direction: column;
+          border-bottom: 1px solid #f1f5f9;
+          transition: 0.2s;
         }
-        .spinner {
-          width: 40px;
-          height: 40px;
-          border: 3px solid var(--gray-200);
-          border-top-color: var(--primary-color);
-          border-radius: 50%;
-          animation: pSpin 0.8s linear infinite;
-          margin: 0 auto 16px;
+        .list-choice-item:hover { background: #f8fafc; }
+        .list-choice-item.selected { background: #eff6ff; }
+
+        .item-main-info {
+          padding: 12px 16px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          cursor: pointer;
         }
-        @keyframes pSpin { to { transform: rotate(360deg); } }
-        .projects-error { text-align: center; padding: 60px 20px; color: #ef4444; }
-        .projects-empty {
+
+        .custom-checkbox {
+          width: 22px;
+          height: 22px;
+          border: 2px solid #cbd5e1;
+          border-radius: 6px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: #fff;
+          color: #fff;
+          font-size: 0.7rem;
+          transition: 0.2s;
+        }
+        .custom-checkbox.checked {
+          background: var(--p-primary);
+          border-color: var(--p-primary);
+        }
+
+        .org-details { display: flex; flex-direction: column; }
+        .org-name { font-weight: 700; color: var(--p-secondary); font-size: 0.95rem; }
+        .org-meta { font-size: 0.75rem; color: var(--p-text-light); }
+
+        .role-picker {
+          padding: 8px 16px 16px 54px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          animation: fadeUp 0.2s ease;
+        }
+        .role-picker label { font-size: 0.75rem; font-weight: 800; color: var(--p-text-light); text-transform: uppercase; }
+        .role-picker select {
+          padding: 6px 12px;
+          border-radius: 8px;
+          border: 1px solid #bfdbfe;
+          background: #fff;
+          font-family: inherit;
+          font-size: 0.85rem;
+          font-weight: 600;
+          color: var(--p-primary);
+          outline: none;
+        }
+
+        .no-results-msg { padding: 32px; text-align: center; color: var(--p-text-light); font-size: 0.9rem; }
+
+        .list-footer {
+          padding: 12px;
+          background: #f8fafc;
+          border-top: 1px solid #e2e8f0;
           text-align: center;
-          padding: 80px 20px;
-          color: var(--gray-400);
+        }
+        .btn-create-new {
+          background: none;
+          border: none;
+          color: var(--p-primary);
+          font-weight: 700;
+          font-size: 0.85rem;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 0 auto;
+        }
+
+        /* Modal Styles */
+        .new-stakeholder-modal-overlay {
+          position: fixed;
+          top: 0; left: 0; right: 0; bottom: 0;
+          background: rgba(15, 23, 42, 0.5);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 2000;
+          padding: 20px;
+        }
+        .new-stakeholder-modal {
+          background: #fff;
+          width: 100%;
+          max-width: 500px;
+          border-radius: 24px;
+          box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+          overflow: hidden;
+          animation: fadeUp 0.3s ease;
+        }
+        .modal-header {
+          padding: 24px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .modal-header h3 { font-size: 1.25rem; font-weight: 800; margin: 0; }
+        .modal-body { padding: 24px; }
+        .form-grid-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .modal-footer {
+          padding: 16px 24px 24px;
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+          background: #f8fafc;
+        }
+
+        .field-hint { font-size: 0.85rem; color: var(--p-text-light); margin-bottom: 16px; margin-top: -8px; }
+
+        /* File Upload Styles */
+        .file-upload-wrapper {
+          background: #f8fafc;
+          border: 2px dashed #e2e8f0;
+          border-radius: 14px;
+          padding: 20px;
+          text-align: center;
+          transition: 0.3s;
+        }
+        .file-upload-wrapper:hover { border-color: var(--p-primary); background: #eff6ff; }
+        .file-input-hidden { display: none; }
+        .file-upload-label {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 10px;
+          gap: 8px;
+          cursor: pointer;
+          color: var(--p-text-light);
+          font-weight: 600;
         }
-        .projects-empty h3 { font-size: 1.2rem; color: var(--gray-600); }
+        .upload-icon { font-size: 1.5rem; color: var(--p-primary); }
+        .file-preview-list {
+          margin-top: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          text-align: left;
+        }
+        .file-preview-item {
+          background: #fff;
+          padding: 8px 12px;
+          border-radius: 8px;
+          border: 1px solid #f1f5f9;
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.85rem;
+        }
+        .file-name { font-weight: 600; color: var(--p-secondary); }
+        .file-size { color: var(--p-text-light); }
 
-        @media (max-width: 900px) {
-          .projects-grid { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (max-width: 640px) {
-          .projects-grid { grid-template-columns: 1fr; }
+        @media (max-width: 1024px) {
+          .projects-action-bar { flex-direction: column; padding: 16px; }
+          .search-box { width: 100%; border-bottom: 1px solid #f1f5f9; margin-bottom: 8px; }
           .filters-grid { grid-template-columns: 1fr; }
-          .projects-page-header { flex-direction: column; align-items: flex-start; }
-          .projects-header-actions { width: 100%; }
-          .projects-header-actions > * { flex: 1; justify-content: center; }
-          .form-card { padding: 20px; }
+          .form-grid { grid-template-columns: 1fr; }
+          .field.full { grid-column: span 1; }
         }
       `}</style>
     </div>

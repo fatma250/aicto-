@@ -1,6 +1,9 @@
+import { useTranslation } from 'react-i18next'
 import { FaBrain, FaEnvelope, FaMapMarkerAlt, FaTwitter, FaLinkedin, FaGithub } from 'react-icons/fa'
 
 function Footer() {
+  const { t } = useTranslation()
+
   return (
     <footer className="footer">
       <div className="container">
@@ -12,11 +15,11 @@ function Footer() {
               </div>
               <div className="logo-text">
                 <span className="logo-main">SARAI</span>
-                <span className="logo-sub">Stocktaking of Arab Regional AI Initiatives</span>
+                <span className="logo-sub">{t('footer.tagline')}</span>
               </div>
             </div>
             <p className="footer-desc">
-              A central hub for mapping, documenting, and promoting the Artificial Intelligence ecosystem within the Arab region.
+              {t('footer.description')}
             </p>
             <div className="footer-social">
               <a href="#" className="social-link"><FaTwitter /></a>
@@ -27,28 +30,28 @@ function Footer() {
 
           <div className="footer-links">
             <div className="footer-column">
-              <h4>Platform</h4>
+              <h4>{t('footer.platform')}</h4>
               <ul>
-                <li><a href="/stakeholders">Stakeholder Directory</a></li>
-                <li><a href="/projects">Project Stocktaking</a></li>
-                <li><a href="/map">Knowledge Map</a></li>
-                <li><a href="/resources">Resource Library</a></li>
-                <li><a href="/analytics">Analytics Dashboard</a></li>
+                <li><a href="/stakeholders">{t('footer.stakeholderDirectory')}</a></li>
+                <li><a href="/projects">{t('footer.projectStocktaking')}</a></li>
+                <li><a href="/map">{t('footer.knowledgeMap')}</a></li>
+                <li><a href="/resources">{t('footer.resourceLibrary')}</a></li>
+                <li><a href="/statistics">{t('footer.analyticsDashboard')}</a></li>
               </ul>
             </div>
 
             <div className="footer-column">
-              <h4>Resources</h4>
+              <h4>{t('footer.resources')}</h4>
               <ul>
-                <li><a href="#">Documentation</a></li>
-                <li><a href="#">API Reference</a></li>
-                <li><a href="#">Best Practices</a></li>
-                <li><a href="#">Case Studies</a></li>
+                <li><a href="#">{t('footer.documentation')}</a></li>
+                <li><a href="#">{t('footer.apiReference')}</a></li>
+                <li><a href="#">{t('footer.bestPractices')}</a></li>
+                <li><a href="#">{t('footer.caseStudies')}</a></li>
               </ul>
             </div>
 
             <div className="footer-column">
-              <h4>Contact</h4>
+              <h4>{t('footer.contact')}</h4>
               <ul className="contact-list">
                 <li><FaEnvelope /> info@sarai.ai</li>
                 <li><FaMapMarkerAlt /> Arab League, Cairo, Egypt</li>
@@ -58,10 +61,10 @@ function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <p>&copy; 2024 SARAI - AICTO Initiative. All rights reserved.</p>
+          <p>{t('footer.copyright')}</p>
           <div className="footer-legal">
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
+            <a href="#">{t('footer.privacyPolicy')}</a>
+            <a href="#">{t('footer.termsOfService')}</a>
           </div>
         </div>
       </div>

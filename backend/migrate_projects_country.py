@@ -20,7 +20,7 @@ with engine.connect() as conn:
         UPDATE projects p
         SET country_id = c.id
         FROM countries c
-        WHERE p.country = c.country
+        WHERE p.country = c.name
     """))
     conn.commit()
     

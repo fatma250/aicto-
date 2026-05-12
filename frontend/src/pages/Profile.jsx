@@ -13,6 +13,8 @@ function Profile() {
   const [form, setForm] = useState({})
   const [avatarHover, setAvatarHover] = useState(false)
   const [toast, setToast] = useState(null)
+  const [projects, setProjects] = useState([])
+  const [projectsLoading, setProjectsLoading] = useState(true)
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
@@ -47,6 +49,21 @@ function Profile() {
       return () => clearTimeout(t)
     }
   }, [toast])
+
+  useEffect(() => {
+    if (!user) return
+    const fetchProjects = async () => {
+      try {
+        const res = await fetch(`http://127.0.0.1:8000/api/projects/user/${user.id}`)
+        if (res.ok) setProjects(await res.json())
+      } catch (err) {
+        console.error('Failed to fetch projects:', err)
+      } finally {
+        setProjectsLoading(false)
+      }
+    }
+    fetchProjects()
+  }, [user])
 
   const handleChange = useCallback((field, value) => {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -375,6 +392,39 @@ function Profile() {
                   </div>
                 )}
               </>
+            )}
+          </div>
+
+          <div className="profile-section">
+            <h2 className="profile-section-title">
+              <FaRocket size={14} /> My Projects
+            </h2>
+            {projectsLoading ? (
+              <div className="profile-projects-loading">Loading your projects...</div>
+            ) : projects.length === 0 ? (
+              <p className="profile-projects-empty">You haven't submitted any projects yet.</p>
+            ) : (
+              <div className="profile-projects-list">
+                {projects.map(project => (
+                  <div key={project.id} className={`profile-project-card ${project.status}`}>
+                    <div className="profile-project-top">
+                      <h4>{project.title}</h4>
+                      <span className={`profile-project-status ${project.status}`}>
+                        {project.status === 'approved' ? 'Approved' : project.status === 'rejected' ? 'Rejected' : 'Pending'}
+                      </span>
+                    </div>
+                    {project.sector && <p className="profile-project-sector">{project.sector}</p>}
+                    {project.rejection_reason && (
+                      <div className="profile-project-rejection">
+                        <strong>Reason:</strong> {project.rejection_reason}
+                      </div>
+                    )}
+                    <span className="profile-project-date">
+                      Submitted on {new Date(project.submitted_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
@@ -938,6 +988,86 @@ function Profile() {
           stroke-linecap: round;
           stroke-linejoin: round;
           transition: stroke 0.2s;
+        }
+
+        .profile-projects-loading,
+        .profile-projects-empty {
+          color: var(--gray-500);
+          font-size: 0.9rem;
+          padding: 8px 0;
+        }
+        .profile-projects-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .profile-project-card {
+          background: var(--gray-50);
+          border: 1.5px solid var(--gray-100);
+          border-radius: 16px;
+          padding: 18px 20px;
+          transition: all 0.2s;
+        }
+        .profile-project-card:hover {
+          border-color: var(--gray-200);
+          box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+        }
+        .profile-project-top {
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 12px;
+        }
+        .profile-project-top h4 {
+          font-size: 1rem;
+          font-weight: 700;
+          color: var(--gray-900);
+          margin: 0;
+        }
+        .profile-project-status {
+          flex-shrink: 0;
+          font-size: 0.7rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          padding: 4px 12px;
+          border-radius: 100px;
+        }
+        .profile-project-status.pending {
+          background: #fff7ed;
+          color: #f59e0b;
+        }
+        .profile-project-status.approved {
+          background: #f0fdf4;
+          color: #10b981;
+        }
+        .profile-project-status.rejected {
+          background: #fef2f2;
+          color: #ef4444;
+        }
+        .profile-project-sector {
+          font-size: 0.85rem;
+          color: var(--gray-500);
+          margin: 8px 0 0 0;
+        }
+        .profile-project-rejection {
+          background: #fef2f2;
+          border: 1px solid #fecaca;
+          border-radius: 10px;
+          padding: 12px 14px;
+          margin-top: 10px;
+          font-size: 0.85rem;
+          color: #991b1b;
+          line-height: 1.5;
+        }
+        .profile-project-rejection strong {
+          font-weight: 700;
+        }
+        .profile-project-date {
+          display: block;
+          font-size: 0.78rem;
+          color: var(--gray-400);
+          margin-top: 10px;
         }
 
         @media (max-width: 768px) {

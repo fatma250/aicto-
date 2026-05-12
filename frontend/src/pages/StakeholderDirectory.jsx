@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { FaUniversity, FaBriefcase, FaBuilding, FaFlask, FaSearch, FaGlobeAmericas, FaExternalLinkAlt } from 'react-icons/fa'
+import { useState, useEffect } from 'react'
+import { FaUniversity, FaBriefcase, FaBuilding, FaFlask, FaSearch, FaGlobeAmericas, FaExternalLinkAlt, FaChevronDown, FaChevronUp, FaArrowRight, FaUsers } from 'react-icons/fa'
 import SearchBar from '../components/SearchBar'
 
-const stakeholders = [
+// Static fallback data
+const STATIC_STAKEHOLDERS = [
   { id: 1, name: 'Dubai AI Center', type: 'Research Lab', country: 'UAE', category: 'Research', description: 'Leading AI research center focusing on computer vision and NLP.', website: 'https://dubaiai.ae' },
   { id: 2, name: 'Cairo University AI Lab', type: 'University', country: 'Egypt', category: 'Education', description: 'Academic research lab specializing in machine learning.', website: 'https://cu.edu.eg' },
   { id: 3, name: 'Saudi Data Authority', type: 'Government', country: 'Saudi Arabia', category: 'Government', description: 'National authority for data and AI governance.', website: 'https://sda.gov.sa' },
@@ -17,328 +18,524 @@ const stakeholders = [
   { id: 12, name: 'Beirut Digital District', type: 'Government', country: 'Lebanon', category: 'Government', description: 'Digital transformation hub.', website: 'https://bdd.gov.lb' }
 ]
 
+// Arab countries with flags
+const ARAB_COUNTRIES = [
+  { name: 'Algeria',      flag: 'https://flagcdn.com/w80/dz.png' },
+  { name: 'Bahrain',      flag: 'https://flagcdn.com/w80/bh.png' },
+  { name: 'Comoros',      flag: 'https://flagcdn.com/w80/km.png' },
+  { name: 'Djibouti',     flag: 'https://flagcdn.com/w80/dj.png' },
+  { name: 'Egypt',        flag: 'https://flagcdn.com/w80/eg.png' },
+  { name: 'Iraq',         flag: 'https://flagcdn.com/w80/iq.png' },
+  { name: 'Jordan',       flag: 'https://flagcdn.com/w80/jo.png' },
+  { name: 'Kuwait',       flag: 'https://flagcdn.com/w80/kw.png' },
+  { name: 'Lebanon',      flag: 'https://flagcdn.com/w80/lb.png' },
+  { name: 'Libya',        flag: 'https://flagcdn.com/w80/ly.png' },
+  { name: 'Mauritania',   flag: 'https://flagcdn.com/w80/mr.png' },
+  { name: 'Morocco',      flag: 'https://flagcdn.com/w80/ma.png' },
+  { name: 'Oman',         flag: 'https://flagcdn.com/w80/om.png' },
+  { name: 'Palestine',    flag: 'https://flagcdn.com/w80/ps.png' },
+  { name: 'Qatar',        flag: 'https://flagcdn.com/w80/qa.png' },
+  { name: 'Saudi Arabia', flag: 'https://flagcdn.com/w80/sa.png' },
+  { name: 'Somalia',      flag: 'https://flagcdn.com/w80/so.png' },
+  { name: 'Sudan',        flag: 'https://flagcdn.com/w80/sd.png' },
+  { name: 'Syria',        flag: 'https://flagcdn.com/w80/sy.png' },
+  { name: 'Tunisia',      flag: 'https://flagcdn.com/w80/tn.png' },
+  { name: 'UAE',          flag: 'https://flagcdn.com/w80/ae.png' },
+  { name: 'Yemen',        flag: 'https://flagcdn.com/w80/ye.png' },
+]
+
 const categories = ['All', 'Research Lab', 'University', 'Government', 'Startup', 'NGO']
-const countries = ['All', 'UAE', 'Egypt', 'Saudi Arabia', 'Morocco', 'Jordan', 'Qatar', 'Kuwait', 'Tunisia', 'Lebanon', 'Oman', 'Bahrain', 'Iraq', 'Palestine']
+
+function getIcon(type) {
+  switch (type) {
+    case 'Research Lab': return <FaFlask />
+    case 'University':   return <FaUniversity />
+    case 'Government':   return <FaBuilding />
+    case 'Startup':      return <FaBriefcase />
+    default:             return <FaBuilding />
+  }
+}
+
+function getTypeColor(type) {
+  switch (type) {
+    case 'Research Lab': return '#8b5cf6'
+    case 'University':   return '#3b82f6'
+    case 'Government':   return '#10b981'
+    case 'Startup':      return '#f59e0b'
+    case 'NGO':          return '#ec4899'
+    default:             return '#64748b'
+  }
+}
+
+// Single stakeholder card — horizontal layout
+function StakeholderCard({ s }) {
+  return (
+    <div className="modern-stakeholder-card">
+      <div className="card-top">
+        <div className="stakeholder-type-badge" style={{ background: `${getTypeColor(s.type)}10`, color: getTypeColor(s.type) }}>
+          {getIcon(s.type)}
+          <span>{s.type}</span>
+        </div>
+        {s.website && (
+          <a href={s.website} target="_blank" rel="noopener noreferrer" className="external-link">
+            <FaExternalLinkAlt />
+          </a>
+        )}
+      </div>
+      
+      <div className="card-body">
+        <h3>{s.name}</h3>
+        <p>{s.description}</p>
+      </div>
+      
+      <div className="card-footer">
+        <div className="footer-meta">
+          <FaGlobeAmericas />
+          <span>{s.country}</span>
+        </div>
+        {s.category && (
+          <span className="category-tag">{s.category}</span>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Country card with stakeholders inside
+function CountrySection({ country, stakeholders }) {
+  const [open, setOpen] = useState(true)
+
+  return (
+    <div className="modern-country-section">
+      <button className={`section-trigger ${open ? 'is-open' : ''}`} onClick={() => setOpen(!open)}>
+        <div className="trigger-left">
+          <div className="country-flag-mini">
+            <img src={country.flag} alt={country.name} />
+          </div>
+          <div className="country-text">
+            <span className="country-name">{country.name}</span>
+            <span className="country-meta">{stakeholders.length} Stakeholder{stakeholders.length !== 1 ? 's' : ''}</span>
+          </div>
+        </div>
+        <div className="trigger-right">
+          <span className="chevron-icon">{open ? <FaChevronUp /> : <FaChevronDown />}</span>
+        </div>
+      </button>
+
+      {open && (
+        <div className="section-content">
+          <div className="stakeholders-grid">
+            {stakeholders.map(s => (
+              <StakeholderCard key={s.id} s={s} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function StakeholderDirectory() {
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
-  const [selectedCountry, setSelectedCountry] = useState('All')
+  const [stakeholders, setStakeholders] = useState([])
+  const [loading, setLoading] = useState(true)
 
-  const getIcon = (type) => {
-    switch (type) {
-      case 'Research Lab': return <FaFlask />
-      case 'University': return <FaUniversity />
-      case 'Government': return <FaBuilding />
-      case 'Startup': return <FaBriefcase />
-      default: return <FaBuilding />
-    }
-  }
-
-  const getTypeColor = (type) => {
-    switch (type) {
-      case 'Research Lab': return '#7c3aed'
-      case 'University': return '#2563eb'
-      case 'Government': return '#059669'
-      case 'Startup': return '#f59e0b'
-      case 'NGO': return '#ec4899'
-      default: return '#6b7280'
-    }
-  }
+  useEffect(() => {
+    fetch('http://localhost:8000/api/stakeholders/')
+      .then(res => res.json())
+      .then(data => {
+        setStakeholders(Array.isArray(data) ? data : [])
+        setLoading(false)
+      })
+      .catch(() => {
+        setStakeholders(STATIC_STAKEHOLDERS)
+        setLoading(false)
+      })
+  }, [])
 
   const filtered = stakeholders.filter(s => {
-    const matchSearch = s.name.toLowerCase().includes(search.toLowerCase()) ||
-                        s.description.toLowerCase().includes(search.toLowerCase())
+    const matchSearch =
+      s.name.toLowerCase().includes(search.toLowerCase()) ||
+      (s.description || '').toLowerCase().includes(search.toLowerCase())
     const matchCategory = selectedCategory === 'All' || s.type === selectedCategory
-    const matchCountry = selectedCountry === 'All' || s.country === selectedCountry
-    return matchSearch && matchCategory && matchCountry
+    return matchSearch && matchCategory
   })
 
+  // Group by country, preserving ARAB_COUNTRIES order
+  const grouped = ARAB_COUNTRIES
+    .map(c => ({
+      country: c,
+      items: filtered.filter(s =>
+        (s.country || '').toLowerCase() === c.name.toLowerCase()
+      )
+    }))
+    .filter(g => g.items.length > 0)
+
+  const totalCount = filtered.length
+
   return (
-    <div className="stakeholder-directory">
-      <section className="page-hero">
-        <div className="page-hero-bg"></div>
-        <div className="container">
-          <div className="page-hero-content">
-            <h1>Stakeholder Directory</h1>
-            <p>Discover AI labs, startups, government agencies, and NGOs across the Arab region</p>
+    <div className="modern-directory">
+      {/* Dynamic Hero */}
+      <section className="directory-hero">
+        <div className="animated-blobs">
+          <div className="blob blob-1"></div>
+          <div className="blob blob-2"></div>
+        </div>
+        
+        <div className="container hero-container">
+          <div className="hero-content animate-up">
+            <div className="hero-badge">
+              <FaUsers />
+              <span>Regional Ecosystem</span>
+            </div>
+            <h1>Stakeholder <span className="text-gradient">Directory</span></h1>
+            <p>Access a curated network of AI labs, startups, and government entities leading the regional transition across the Arab World.</p>
           </div>
         </div>
       </section>
 
-      <section className="directory-content section">
+      {/* Main Content */}
+      <section className="directory-body">
         <div className="container">
-          <div className="filters-card">
-            <div className="filters-header">
-              <FaSearch className="search-icon" />
-              <h3>Search & Filter</h3>
-            </div>
-            <div className="filters-body">
+          {/* Advanced Search & Filter Bar */}
+          <div className="search-filter-card animate-up delay-1">
+            <SearchBar 
+              value={search} 
+              onChange={setSearch} 
+              placeholder="Search stakeholders by name, type or description..."
+              className="directory-search"
+            />
+            
+            <div className="filter-wrapper">
               <div className="filter-group">
-                <label>Search</label>
-                <SearchBar value={search} onChange={setSearch} placeholder="Search stakeholders..." />
+                <FaBuilding className="group-icon" />
+                <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}>
+                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
               </div>
-              <div className="filter-row">
-                <div className="filter-group">
-                  <label>Type</label>
-                  <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div className="filter-group">
-                  <label>Country</label>
-                  <select value={selectedCountry} onChange={(e) => setSelectedCountry(e.target.value)}>
-                    {countries.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-              </div>
+            </div>
+
+            <div className="stats-indicator">
+              <strong>{totalCount}</strong> Results
             </div>
           </div>
 
-          <div className="results-header">
-            <span className="results-count">{filtered.length} stakeholders found</span>
-          </div>
-
-          <div className="stakeholders-grid">
-            {filtered.map(s => (
-              <div key={s.id} className="stakeholder-card">
-                <div className="stakeholder-header">
-                  <div className="stakeholder-icon" style={{ background: `${getTypeColor(s.type)}15`, color: getTypeColor(s.type) }}>
-                    {getIcon(s.type)}
-                  </div>
-                  <span className="stakeholder-type" style={{ background: `${getTypeColor(s.type)}15`, color: getTypeColor(s.type) }}>
-                    {s.type}
-                  </span>
-                </div>
-                <h3>{s.name}</h3>
-                <p className="stakeholder-desc">{s.description}</p>
-                <div className="stakeholder-meta">
-                  <span className="meta-item">
-                    <FaGlobeAmericas />
-                    {s.country}
-                  </span>
-                  <span className="meta-item category">
-                    {s.category}
-                  </span>
-                </div>
-                <a href={s.website} target="_blank" rel="noopener noreferrer" className="stakeholder-link">
-                  Visit Website <FaExternalLinkAlt />
-                </a>
+          {/* Results Area */}
+          <div className="results-area animate-up delay-2">
+            {loading ? (
+              <div className="loading-container">
+                <div className="spinner"></div>
+                <p>Curating directory...</p>
               </div>
-            ))}
+            ) : grouped.length > 0 ? (
+              <div className="countries-list">
+                {grouped.map(({ country, items }) => (
+                  <CountrySection key={country.name} country={country} stakeholders={items} />
+                ))}
+              </div>
+            ) : (
+              <div className="no-results-card">
+                <div className="no-results-icon">🔍</div>
+                <h3>No stakeholders match your criteria</h3>
+                <p>Try refining your search or selecting a different category.</p>
+                <button className="reset-btn" onClick={() => { setSearch(''); setSelectedCategory('All'); }}>Clear All Filters</button>
+              </div>
+            )}
           </div>
-
-          {filtered.length === 0 && (
-            <div className="no-results">
-              <div className="no-results-icon">🔍</div>
-              <h3>No stakeholders found</h3>
-              <p>Try adjusting your search or filter criteria</p>
-            </div>
-          )}
         </div>
       </section>
 
       <style>{`
-        .page-hero {
-          position: relative;
-          padding: 80px 0;
-          background: var(--gray-900);
-          overflow: hidden;
-        }
-        .page-hero-bg {
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(37, 99, 235, 0.2), transparent);
-        }
-        .page-hero-content {
-          position: relative;
-          z-index: 1;
-          text-align: center;
-        }
-        .page-hero h1 {
-          font-size: 3rem;
-          font-weight: 800;
-          color: white;
-          margin-bottom: 16px;
-        }
-        .page-hero p {
-          font-size: 1.2rem;
-          color: var(--gray-400);
-          max-width: 600px;
-          margin: 0 auto;
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        .modern-directory {
+          --d-primary: #2563eb;
+          --d-secondary: #0f172a;
+          --d-text: #1e293b;
+          --d-text-light: #64728b;
+          --d-glass: rgba(255, 255, 255, 0.8);
+          
+          font-family: 'Outfit', sans-serif;
+          color: var(--d-text);
+          background: #fff;
+          min-height: 100vh;
         }
 
-        .directory-content {
-          margin-top: -40px;
+        .container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 24px;
         }
-        .filters-card {
-          background: var(--white);
-          border-radius: 24px;
-          box-shadow: var(--shadow-lg);
-          padding: 32px;
-          margin-bottom: 40px;
+
+        /* Hero */
+        .directory-hero {
+          position: relative;
+          padding: 120px 0 80px;
+          background: #fff;
+          overflow: hidden;
+          text-align: center;
         }
-        .filters-header {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 24px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid var(--gray-100);
-        }
-        .filters-header .search-icon {
-          color: var(--primary-color);
-          font-size: 1.2rem;
-        }
-        .filters-header h3 {
-          font-size: 1.1rem;
-          font-weight: 700;
-          color: var(--gray-800);
-        }
-        .filter-group {
-          margin-bottom: 20px;
-        }
-        .filter-group label {
-          display: block;
-          font-weight: 600;
-          color: var(--gray-700);
-          margin-bottom: 8px;
-          font-size: 0.9rem;
-        }
-        .filter-row {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 20px;
-        }
-        .filter-group select {
+
+        .animated-blobs {
+          position: absolute;
           width: 100%;
-          padding: 14px 18px;
-          border: 2px solid var(--gray-200);
-          border-radius: 12px;
-          font-size: 1rem;
-          background: var(--white);
-          cursor: pointer;
-          transition: var(--transition);
+          height: 100%;
+          top: 0; left: 0;
+          filter: blur(70px);
+          opacity: 0.3;
         }
-        .filter-group select:focus {
-          outline: none;
-          border-color: var(--primary-color);
+
+        .blob {
+          position: absolute;
+          border-radius: 50%;
+          background: var(--d-primary);
+          animation: float 15s infinite alternate;
         }
-        .results-header {
-          margin-bottom: 24px;
+
+        .blob-1 { width: 300px; height: 300px; top: -50px; right: 5%; background: #60a5fa; }
+        .blob-2 { width: 250px; height: 250px; bottom: -50px; left: 5%; background: #93c5fd; animation-delay: -5s; }
+
+        @keyframes float {
+          0% { transform: translate(0, 0) scale(1); }
+          100% { transform: translate(40px, 20px) scale(1.1); }
         }
-        .results-count {
-          font-size: 1rem;
-          color: var(--gray-600);
-          font-weight: 500;
-        }
-        .stakeholders-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-          gap: 24px;
-        }
-        .stakeholder-card {
-          background: var(--white);
-          border-radius: 20px;
-          padding: 28px;
-          box-shadow: var(--shadow);
-          border: 1px solid var(--gray-100);
-          transition: var(--transition);
-        }
-        .stakeholder-card:hover {
-          transform: translateY(-6px);
-          box-shadow: var(--shadow-xl);
-          border-color: transparent;
-        }
-        .stakeholder-header {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          margin-bottom: 20px;
-        }
-        .stakeholder-icon {
-          width: 56px;
-          height: 56px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.5rem;
-        }
-        .stakeholder-type {
-          padding: 6px 14px;
-          border-radius: 20px;
-          font-size: 0.8rem;
-          font-weight: 600;
-        }
-        .stakeholder-card h3 {
-          font-size: 1.25rem;
-          font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 12px;
-        }
-        .stakeholder-desc {
-          color: var(--gray-500);
-          line-height: 1.7;
-          margin-bottom: 20px;
-          font-size: 0.95rem;
-        }
-        .stakeholder-meta {
-          display: flex;
-          gap: 16px;
-          margin-bottom: 20px;
-          flex-wrap: wrap;
-        }
-        .meta-item {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 0.9rem;
-          color: var(--gray-600);
-        }
-        .meta-item.category {
-          background: var(--gray-100);
-          padding: 4px 12px;
-          border-radius: 8px;
-        }
-        .stakeholder-link {
+
+        .hero-container { position: relative; z-index: 2; }
+
+        .hero-badge {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          color: var(--primary-color);
-          font-weight: 600;
-          font-size: 0.95rem;
-          transition: var(--transition);
+          padding: 6px 16px;
+          background: rgba(37, 99, 235, 0.08);
+          border-radius: 100px;
+          color: var(--d-primary);
+          font-weight: 700;
+          font-size: 0.8rem;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          margin-bottom: 24px;
         }
-        .stakeholder-link:hover {
-          color: var(--primary-dark);
+
+        .directory-hero h1 {
+          font-size: clamp(2.5rem, 5vw, 3.5rem);
+          font-weight: 800;
+          line-height: 1.1;
+          margin-bottom: 24px;
+          letter-spacing: -0.02em;
+        }
+
+        .text-gradient {
+          background: linear-gradient(135deg, #2563eb, #60a5fa);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        .directory-hero p {
+          font-size: 1.2rem;
+          color: var(--d-text-light);
+          max-width: 700px;
+          margin: 0 auto;
+          line-height: 1.6;
+        }
+
+        /* Body & Filters */
+        .directory-body { padding-bottom: 100px; }
+
+        .search-filter-card {
+          background: #fff;
+          border: 1px solid #f1f5f9;
+          border-radius: 24px;
+          padding: 12px;
+          display: flex;
+          align-items: center;
           gap: 12px;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.04);
+          margin-bottom: 40px;
+          margin-top: -30px;
+          position: relative;
+          z-index: 10;
         }
-        .no-results {
-          text-align: center;
-          padding: 80px 20px;
-          color: var(--gray-500);
+
+        .directory-search {
+          flex: 1;
         }
-        .no-results-icon {
-          font-size: 4rem;
-          margin-bottom: 20px;
+
+        .filter-wrapper {
+          display: flex;
+          gap: 8px;
+          padding-right: 8px;
         }
-        .no-results h3 {
-          font-size: 1.5rem;
-          color: var(--gray-700);
-          margin-bottom: 8px;
+
+        .filter-group {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #f8fafc;
+          padding: 10px 16px;
+          border-radius: 16px;
+          border: 1px solid #f1f5f9;
+        }
+
+        .group-icon { color: var(--d-text-light); font-size: 0.9rem; }
+        .filter-group select {
+          border: none;
+          background: transparent;
+          font-weight: 600;
+          color: var(--d-secondary);
+          outline: none;
+          cursor: pointer;
+          font-family: inherit;
+        }
+
+        .stats-indicator {
+          padding: 0 24px;
+          border-left: 1px solid #f1f5f9;
+          font-size: 0.9rem;
+          color: var(--d-text-light);
+        }
+
+        /* Countries List */
+        .countries-list { display: flex; flex-direction: column; gap: 24px; }
+
+        .modern-country-section {
+          background: #fff;
+          border-radius: 24px;
+          border: 1px solid #f1f5f9;
+          overflow: hidden;
+          transition: 0.3s;
+        }
+        .modern-country-section:hover { border-color: #e2e8f0; }
+
+        .section-trigger {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 24px 32px;
+          background: none;
+          border: none;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .section-trigger:hover { background: #f8fafc; }
+        .section-trigger.is-open { border-bottom: 1px solid #f1f5f9; }
+
+        .trigger-left { display: flex; align-items: center; gap: 20px; }
+        .country-flag-mini {
+          width: 50px;
+          height: 35px;
+          border-radius: 8px;
+          overflow: hidden;
+          box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+          flex-shrink: 0;
+        }
+        .country-flag-mini img { width: 100%; height: 100%; object-fit: cover; }
+
+        .country-text { display: flex; flex-direction: column; align-items: flex-start; }
+        .country-name { font-size: 1.25rem; font-weight: 700; color: var(--d-secondary); }
+        .country-meta { font-size: 0.85rem; color: var(--d-text-light); font-weight: 500; }
+
+        .chevron-icon { color: var(--d-text-light); font-size: 1rem; }
+
+        .section-content { padding: 32px; background: #fafbfc; }
+
+        /* Stakeholder Grid */
+        .stakeholders-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+          gap: 20px;
+        }
+
+        .modern-stakeholder-card {
+          background: #fff;
+          border-radius: 20px;
+          padding: 24px;
+          border: 1px solid #f1f5f9;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .modern-stakeholder-card:hover {
+          transform: translateY(-5px);
+          box-shadow: 0 15px 30px rgba(0,0,0,0.04);
+          border-color: #e2e8f0;
+        }
+
+        .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .stakeholder-type-badge {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 6px 14px;
+          border-radius: 12px;
+          font-weight: 700;
+          font-size: 0.75rem;
+          text-transform: uppercase;
+        }
+
+        .external-link {
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: var(--d-text-light);
+          border-radius: 50%;
+          transition: 0.2s;
+        }
+        .external-link:hover { background: #f1f5f9; color: var(--d-primary); }
+
+        .card-body h3 { font-size: 1.15rem; font-weight: 700; color: var(--d-secondary); margin-bottom: 8px; }
+        .card-body p { font-size: 0.9rem; color: var(--d-text-light); line-height: 1.6; }
+
+        .card-footer {
+          margin-top: auto;
+          padding-top: 16px;
+          border-top: 1px solid #f1f5f9;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .footer-meta { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--d-text-light); font-weight: 600; }
+        .category-tag { font-size: 0.75rem; background: #f1f5f9; color: var(--d-text-light); padding: 4px 10px; border-radius: 8px; font-weight: 600; }
+
+        /* Helpers */
+        .loading-container { text-align: center; padding: 60px 0; }
+        .spinner {
+          width: 40px; height: 40px; border: 3px solid #f1f5f9; border-top-color: var(--d-primary);
+          border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .no-results-card {
+          text-align: center; background: #fff; padding: 60px; border-radius: 32px; border: 1px solid #f1f5f9;
+        }
+        .no-results-icon { font-size: 3rem; margin-bottom: 16px; }
+        .reset-btn {
+          margin-top: 24px; background: var(--d-primary); color: #fff; border: none;
+          padding: 12px 24px; border-radius: 14px; font-weight: 700; cursor: pointer;
+        }
+
+        .animate-up { opacity: 0; transform: translateY(20px); animation: fadeInUp 0.6s forwards; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 1024px) {
+          .search-filter-card { flex-direction: column; padding: 16px; }
+          .search-wrapper { width: 100%; border-bottom: 1px solid #f1f5f9; margin-bottom: 8px; }
+          .stats-indicator { border-left: none; padding: 8px 0; border-top: 1px solid #f1f5f9; width: 100%; text-align: center; }
         }
 
         @media (max-width: 768px) {
-          .page-hero h1 {
-            font-size: 2.25rem;
-          }
-          .filters-card {
-            padding: 24px;
-          }
-          .stakeholders-grid {
-            grid-template-columns: 1fr;
-          }
+          .directory-hero h1 { font-size: 2rem; }
+          .section-trigger { padding: 16px 20px; }
+          .section-content { padding: 16px; }
+          .filter-wrapper { flex-direction: column; width: 100%; }
         }
       `}</style>
     </div>

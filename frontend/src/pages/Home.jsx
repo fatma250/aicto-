@@ -1,661 +1,617 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import { FaBrain, FaBuilding, FaProjectDiagram, FaGlobeAmericas, FaBook, FaChartLine, FaArrowRight, FaCheckCircle, FaNetworkWired } from 'react-icons/fa'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import { 
+  FaBrain, FaBuilding, FaProjectDiagram, FaGlobeAmericas, 
+  FaBook, FaChartLine, FaArrowRight, FaRocket, FaSearch,
+  FaLightbulb, FaShieldAlt, FaNetworkWired, FaUsers, FaDatabase
+} from 'react-icons/fa'
+
+const ARAB_COUNTRIES = [
+  { name: 'Algeria', code: 'dz', flag_url: 'https://flagcdn.com/dz.svg' },
+  { name: 'Bahrain', code: 'bh', flag_url: 'https://flagcdn.com/bh.svg' },
+  { name: 'Comoros', code: 'km', flag_url: 'https://flagcdn.com/km.svg' },
+  { name: 'Djibouti', code: 'dj', flag_url: 'https://flagcdn.com/dj.svg' },
+  { name: 'Egypt', code: 'eg', flag_url: 'https://flagcdn.com/eg.svg' },
+  { name: 'Iraq', code: 'iq', flag_url: 'https://flagcdn.com/iq.svg' },
+  { name: 'Jordan', code: 'jo', flag_url: 'https://flagcdn.com/jo.svg' },
+  { name: 'Kuwait', code: 'kw', flag_url: 'https://flagcdn.com/kw.svg' },
+  { name: 'Lebanon', code: 'lb', flag_url: 'https://flagcdn.com/lb.svg' },
+  { name: 'Libya', code: 'ly', flag_url: 'https://flagcdn.com/ly.svg' },
+  { name: 'Mauritania', code: 'mr', flag_url: 'https://flagcdn.com/mr.svg' },
+  { name: 'Morocco', code: 'ma', flag_url: 'https://flagcdn.com/ma.svg' },
+  { name: 'Oman', code: 'om', flag_url: 'https://flagcdn.com/om.svg' },
+  { name: 'Palestine', code: 'ps', flag_url: 'https://flagcdn.com/ps.svg' },
+  { name: 'Qatar', code: 'qa', flag_url: 'https://flagcdn.com/qa.svg' },
+  { name: 'Saudi Arabia', code: 'sa', flag_url: 'https://flagcdn.com/sa.svg' },
+  { name: 'Somalia', code: 'so', flag_url: 'https://flagcdn.com/so.svg' },
+  { name: 'Sudan', code: 'sd', flag_url: 'https://flagcdn.com/sd.svg' },
+  { name: 'Syria', code: 'sy', flag_url: 'https://flagcdn.com/sy.svg' },
+  { name: 'Tunisia', code: 'tn', flag_url: 'https://flagcdn.com/tn.svg' },
+  { name: 'United Arab Emirates', code: 'ae', flag_url: 'https://flagcdn.com/ae.svg' },
+  { name: 'Yemen', code: 'ye', flag_url: 'https://flagcdn.com/ye.svg' }
+]
 
 function Home() {
-  const [countries, setCountries] = useState([])
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [countries, setCountries] = useState(ARAB_COUNTRIES)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [user, setUser] = useState(null)
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('user') || sessionStorage.getItem('user')
+    if (storedUser) {
+      try { setUser(JSON.parse(storedUser)) } catch { setUser(null) }
+    }
+  }, [])
 
   useEffect(() => {
     fetch('http://localhost:8000/api/countries/')
       .then(res => res.json())
-      .then(data => setCountries(data))
+      .then(data => {
+        if (data && data.length > 0) {
+          setCountries(data)
+        }
+      })
       .catch(err => console.error('Error fetching countries:', err))
   }, [])
 
-  const stats = [
-    { icon: <FaBuilding />, number: '150+', label: 'Stakeholders', color: '#2563eb' },
-    { icon: <FaProjectDiagram />, number: '320+', label: 'Projects', color: '#059669' },
-    { icon: <FaGlobeAmericas />, number: '22', label: 'Arab Countries', color: '#7c3aed' },
-    { icon: <FaBook />, number: '500+', label: 'Resources', color: '#f59e0b' }
-  ]
-
-  const features = [
-    {
-      icon: <FaBuilding />,
-      title: 'Stakeholder Directory',
-      desc: 'Discover AI labs, startups, and government agencies across the Arab region.',
-      link: '/stakeholders',
-      color: '#2563eb'
-    },
-    {
-      icon: <FaProjectDiagram />,
-      title: 'Project Stocktaking',
-      desc: 'Register and share AI projects aligned with the Arab Common AI Strategy.',
-      link: '/projects',
-      color: '#059669'
-    },
-    {
-      icon: <FaGlobeAmericas />,
-      title: 'Interactive Knowledge Map',
-      desc: 'Visualize AI activity across the region with our geospatial mapping tool.',
-      link: '/map',
-      color: '#7c3aed'
-    },
-    {
-      icon: <FaBook />,
-      title: 'Resource Library',
-      desc: 'Access policy documents, white papers, research reports, and datasets.',
-      link: '/resources',
-      color: '#f59e0b'
-    },
-    {
-      icon: <FaChartLine />,
-      title: 'Analytics Dashboard',
-      desc: 'Track regional AI maturity trends and impact metrics.',
-      link: '/analytics',
-      color: '#ec4899'
+  const handleSearch = (e) => {
+    e.preventDefault()
+    if (searchQuery.trim()) {
+      navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
     }
-  ]
-
-  const benefits = [
-    { icon: <FaNetworkWired />, title: 'Networking', desc: 'Connect with AI stakeholders across the region' },
-    { icon: <FaCheckCircle />, title: 'Standards', desc: 'Align with international AI ethical standards' },
-    { icon: <FaBrain />, title: 'Innovation', desc: 'Discover best practices and case studies' }
-  ]
+  }
 
   return (
-    <div className="home">
-      {/* Hero Section */}
-      <section className="hero">
-        <div className="hero-bg">
-          <div className="hero-gradient"></div>
-          <div className="hero-pattern"></div>
+    <div className="modern-home">
+      {/* Dynamic Hero Section */}
+      <section className="hero-section">
+        <div className="animated-blobs">
+          <div className="blob blob-1"></div>
+          <div className="blob blob-2"></div>
+          <div className="blob blob-3"></div>
         </div>
-        <div className="container hero-content">
-          <div className="hero-badge">
-            <span className="badge-dot"></span>
-            AICTO Initiative
-          </div>
-          <h1 className="hero-title">
-            Stocktaking of Arab Regional
-            <span className="hero-title-gradient"> AI Initiatives</span>
-          </h1>
-          <p className="hero-desc">
-            A central hub for mapping, documenting, and promoting the Artificial Intelligence
-            ecosystem within the Arab region. Inspired by the ITU Stocktaking model.
-          </p>
-          <div className="hero-actions">
-            <Link to="/projects" className="btn btn-primary btn-lg">
-              Submit Your Project
-              <FaArrowRight />
-            </Link>
-            <Link to="/map" className="btn btn-secondary btn-lg">
-              Explore the Map
-            </Link>
-          </div>
-          <div className="hero-stats">
-            {stats.map((stat, index) => (
-              <div key={index} className="hero-stat">
-                <div className="hero-stat-icon" style={{ color: stat.color }}>
-                  {stat.icon}
-                </div>
-                <div className="hero-stat-info">
-                  <span className="hero-stat-number">{stat.number}</span>
-                  <span className="hero-stat-label">{stat.label}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="hero-scroll">
-          <div className="scroll-indicator"></div>
-        </div>
-      </section>
-
-      {/* Benefits Section */}
-      <section className="benefits section">
-        <div className="container">
-          <div className="benefits-grid">
-            {benefits.map((benefit, index) => (
-              <div key={index} className="benefit-card">
-                <div className="benefit-icon">{benefit.icon}</div>
-                <div className="benefit-content">
-                  <h3>{benefit.title}</h3>
-                  <p>{benefit.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-<section
-  style={{
-    backgroundColor: "#f4f2f7",
-    padding: "5rem 2rem",
-    width: "100%",
-  }}
->
-  <div
-    style={{
-      maxWidth: "1100px",
-      margin: "0 auto",
-    }}
-  >
-    {/* Header */}
-    <div style={{ textAlign: "center", marginBottom: "3.5rem" }}>
-      <h2
-        style={{
-          fontSize: "2rem",
-          fontWeight: "800",
-          color: "#000000",
-          textTransform: "uppercase",
-          letterSpacing: "3px",
-          marginBottom: "0.75rem",
-        }}
-      >
-        Explore Country Data
-      </h2>
-      <p style={{ color: "#4d4949", fontSize: "1rem", margin: 0 }}>
-        Access an in-depth, country-specific data for deeper insights.
-      </p>
-    </div>
-
-    {/* Rows */}
-    {[
-      countries.slice(0, 8),
-      countries.slice(8, 16),
-      countries.slice(16, 23),
-    ].map((row, rowIndex) => (
-      <div
-        key={rowIndex}
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: "1.75rem",
-          marginBottom: rowIndex < 2 ? "2.5rem" : "0",
-          flexWrap: "wrap",
-        }}
-      >
-        {row.map((country, index) => (
-          <div
-            key={index}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "0.65rem",
-              cursor: "pointer",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.querySelector("div").style.transform =
-                "translateY(-5px) scale(1.07)";
-              e.currentTarget.querySelector("div").style.boxShadow =
-                "0 10px 30px rgba(0,0,0,0.5)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.querySelector("div").style.transform =
-                "translateY(0) scale(1)";
-              e.currentTarget.querySelector("div").style.boxShadow =
-                "0 4px 18px rgba(0,0,0,0.35)";
-            }}
-          >
-            {/* Flag circle */}
-            <div
-              style={{
-                width: "88px",
-                height: "88px",
-                borderRadius: "22px",
-                overflow: "hidden",
-                boxShadow: "0 4px 18px rgba(0,0,0,0.35)",
-                transition: "transform 0.25s ease, box-shadow 0.25s ease",
-                flexShrink: 0,
-              }}
-            >
-              <img
-                src={country.icon_url}
-                alt={`${country.country} flag`}
-                title={country.country}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  display: "block",
-                }}
-              />
+        
+        <div className="container hero-container">
+          <div className="hero-content">
+            <div className="badge-wrapper animate-up">
+              <span className="hero-badge">
+                <span className="dot"></span>
+                {t('home.heroBadge')}
+              </span>
+            </div>
+            
+            <h1 className="hero-title animate-up delay-1">
+              {t('home.heroTitle')} <br />
+              <span className="text-highlight">{t('home.heroTitleHighlight')}</span> {t('home.heroTitleEnd')}
+            </h1>
+            
+            <p className="hero-subtitle animate-up delay-2">
+              {t('home.heroSubtitle')}
+            </p>
+            
+            <div className="hero-search animate-up delay-3">
+              <form onSubmit={handleSearch} className="search-bar">
+                <FaSearch className="search-icon" />
+                <input 
+                  type="text" 
+                  placeholder={t('home.searchPlaceholder')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <button type="submit" className="search-btn">{t('home.explore')}</button>
+              </form>
             </div>
 
-            {/* Country name */}
-            <span
-              style={{
-                fontSize: "11px",
-                fontWeight: "700",
-                color: "#000000",
-                textTransform: "uppercase",
-                letterSpacing: "0.8px",
-                textAlign: "center",
-                maxWidth: "88px",
-                lineHeight: "1.3",
-              }}
-            >
-              {country.country}
-            </span>
+            <div className="hero-cta animate-up delay-4">
+              {user && (
+                <Link to="/projects" className="cta-btn primary">
+                  <FaRocket /> {t('home.submitProject')}
+                </Link>
+              )}
+              <Link to="/map" className="cta-btn secondary">
+                <FaGlobeAmericas /> {t('home.interactiveMap')}
+              </Link>
+            </div>
           </div>
-        ))}
-      </div>
-    ))}
-  </div>
-</section>
-      {/* Features Section */}
-      <section className="features section">
+        </div>
+      </section>
+
+      {/* Modern Stats Bar */}
+      <section className="stats-bar">
         <div className="container">
-          <div className="section-header">
-            <span className="section-subtitle">Platform Modules</span>
-            <h2 className="section-title">Everything You Need to Navigate Arab AI</h2>
-            <p className="section-desc">
-              Comprehensive tools and resources to explore, contribute, and grow within the Arab AI ecosystem.
-            </p>
+          <div className="stats-container">
+            {[
+              { label: 'Organizations', value: '66+', icon: <FaBuilding /> },
+              { label: 'Active Projects', value: '142', icon: <FaProjectDiagram /> },
+              { label: 'Arab Nations', value: '22', icon: <FaGlobeAmericas /> },
+              { label: 'Data Nodes', value: '5.2K', icon: <FaDatabase /> }
+            ].map((stat, i) => (
+              <div key={i} className="stat-card">
+                <div className="stat-icon">{stat.icon}</div>
+                <div className="stat-info">
+                  <span className="stat-value">{stat.value}</span>
+                  <span className="stat-label">{stat.label}</span>
+                </div>
+              </div>
+            ))}
           </div>
-          <div className="grid grid-3">
-            {features.map((feature, index) => (
-              <Link to={feature.link} key={index} className="feature-card">
-                <div className="feature-icon-wrapper" style={{ background: `${feature.color}15`, color: feature.color }}>
-                  <div className="feature-icon">{feature.icon}</div>
+        </div>
+      </section>
+
+      {/* Country Ticker Section - FLUID & COMPACT */}
+      <section className="country-ticker-section">
+        <div className="ticker-header">
+          <h2>Member States</h2>
+          <div className="ticker-line"></div>
+        </div>
+        
+        <div className="ticker-container">
+          <div className="ticker-track">
+            {[...countries, ...countries].map((country, index) => (
+              <Link to={`/countries/${country.name}`} key={index} className="ticker-item">
+                <div className="ticker-flag">
+                  <img src={country.flag_url} alt={country.name} />
                 </div>
-                <h3>{feature.title}</h3>
-                <p>{feature.desc}</p>
-                <div className="feature-link">
-                  Learn More <FaArrowRight />
-                </div>
+                <span className="ticker-name">{country.name}</span>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      {/* Section 1 : Pays / Drapeaux */}
-      
+      {/* Bento-inspired Modules */}
+      <section className="modules-section">
+        <div className="container">
+          <div className="section-header">
+            <h2 className="title">Explore the <span className="text-highlight">Ecosystem</span></h2>
+            <p className="subtitle">Structured insights into the regional AI landscape.</p>
+          </div>
+          
+          <div className="modules-grid">
+            <Link to="/stakeholders" className="module-card card-main">
+              <div className="card-overlay"></div>
+              <div className="card-content">
+                <div className="card-tag">Directory</div>
+                <h3>Stakeholder Directory</h3>
+                <p>Connect with startups, research labs, and government agencies leading AI innovation.</p>
+                <span className="card-link">View Directory <FaArrowRight /></span>
+              </div>
+              <FaUsers className="bg-icon" />
+            </Link>
 
+            <Link to="/projects" className="module-card card-accent">
+              <div className="card-content">
+                <div className="card-tag">Initiatives</div>
+                <h3>Project Hub</h3>
+                <p>Browse regional AI projects across sectors.</p>
+                <span className="card-link">Explore <FaArrowRight /></span>
+              </div>
+              <FaLightbulb className="bg-icon" />
+            </Link>
 
-{/* Section 2 : Join CTA */}
-<section className="cta section">
-  <div className="container">
-    <div className="cta-card">
-      <div className="cta-bg"></div>
-      <div className="cta-content">
-        <h2>Join the Arab AI Community</h2>
-        <p>Be part of the regional initiative to accelerate AI adoption and innovation across the Arab world.</p>
-        <div className="cta-actions">
-          <Link to="/stakeholders" className="btn btn-primary btn-lg">
-            Get Started
-          </Link>
+            <Link to="/map" className="module-card card-accent-alt">
+              <div className="card-content">
+                <div className="card-tag">Geospatial</div>
+                <h3>Knowledge Map</h3>
+                <p>Visualize AI density and development goals.</p>
+                <span className="card-link">Open Map <FaArrowRight /></span>
+              </div>
+              <FaGlobeAmericas className="bg-icon" />
+            </Link>
+
+            <Link to="/resources" className="module-card card-compact">
+              <div className="card-content">
+                <FaBook className="compact-icon" />
+                <h4>Resource Library</h4>
+                <p>Policies & Strategies.</p>
+              </div>
+            </Link>
+
+            <Link to="/analytics" className="module-card card-compact">
+              <div className="card-content">
+                <FaChartLine className="compact-icon" />
+                <h4>Analytics</h4>
+                <p>Regional Trends.</p>
+              </div>
+            </Link>
+
+            <Link to="/sdgs" className="module-card card-compact">
+              <div className="card-content">
+                <div className="compact-icon" style={{ color: '#E5243B' }}>
+                  <img src="https://www.un.org/sustainabledevelopment/wp-content/uploads/2019/08/E-Goal-01-1024x1024.png" alt="SDG" style={{ width: '40px', height: '40px', objectFit: 'contain' }} />
+                </div>
+                <h4>SDGs</h4>
+                <p>Development Goals.</p>
+              </div>
+            </Link>
+          </div>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
+      </section>
+
+      {/* Community CTA */}
+      <section className="cta-section">
+        <div className="container">
+          <div className="cta-box">
+            <div className="cta-text">
+              <h2>Ready to contribute?</h2>
+              <p>Join the regional effort and showcase your AI initiatives to the world.</p>
+            </div>
+            <div className="cta-actions">
+              <Link to="/auth.html" className="btn-solid">Get Started</Link>
+              <Link to="/resources" className="btn-link">Learn More</Link>
+            </div>
+            <div className="cta-decoration"></div>
+          </div>
+        </div>
+      </section>
 
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        .modern-home {
+          --p-primary: #2563eb;
+          --p-secondary: #0f172a;
+          --p-accent: #3b82f6;
+          --p-gradient: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+          --p-soft: #f8fafc;
+          --p-text: #1e293b;
+          --p-text-light: #64728b;
+          
+          font-family: 'Outfit', sans-serif;
+          color: var(--p-text);
+          background: #fff;
+          overflow-x: hidden;
+        }
+
+        .container {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 0 24px;
+        }
+
         /* Hero Section */
-        .hero {
+        .hero-section {
           position: relative;
-          min-height: 100vh;
+          padding: 140px 0 100px;
+          background: #fff;
+          overflow: hidden;
+          min-height: 85vh;
           display: flex;
           align-items: center;
-          overflow: hidden;
-          padding: 120px 0 80px;
         }
-        .hero-bg {
+
+        .animated-blobs {
           position: absolute;
-          inset: 0;
+          width: 100%;
+          height: 100%;
+          top: 0;
+          left: 0;
           z-index: 0;
+          filter: blur(80px);
+          opacity: 0.4;
         }
-        .hero-gradient {
+
+        .blob {
           position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(37, 99, 235, 0.15), transparent);
+          border-radius: 50%;
+          background: var(--p-primary);
+          animation: float 20s infinite alternate;
         }
-        .hero-pattern {
-          position: absolute;
-          inset: 0;
-          background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%232563eb' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-          opacity: 0.5;
+
+        .blob-1 { width: 400px; height: 400px; top: -100px; right: -50px; background: #3b82f6; }
+        .blob-2 { width: 300px; height: 300px; bottom: -50px; left: -50px; background: #60a5fa; animation-delay: -5s; }
+        .blob-3 { width: 250px; height: 250px; top: 40%; left: 30%; background: #93c5fd; animation-delay: -10s; }
+
+        @keyframes float {
+          0% { transform: translate(0, 0) scale(1); }
+          100% { transform: translate(100px, 50px) scale(1.1); }
         }
-        .hero-content {
-          position: relative;
-          z-index: 1;
-          text-align: center;
-          max-width: 900px;
-        }
+
+        .hero-container { position: relative; z-index: 1; text-align: center; }
+
         .hero-badge {
           display: inline-flex;
           align-items: center;
-          gap: 10px;
-          background: rgba(37, 99, 235, 0.1);
-          border: 1px solid rgba(37, 99, 235, 0.2);
-          padding: 10px 24px;
-          border-radius: 50px;
-          font-size: 0.9rem;
+          gap: 8px;
+          padding: 6px 16px;
+          background: rgba(37, 99, 235, 0.08);
+          border: 1px solid rgba(37, 99, 235, 0.1);
+          border-radius: 100px;
+          color: var(--p-primary);
           font-weight: 600;
-          color: var(--primary-color);
-          margin-bottom: 32px;
-        }
-        .badge-dot {
-          width: 8px;
-          height: 8px;
-          background: var(--primary-color);
-          border-radius: 50%;
-          animation: pulse-glow 2s infinite;
-        }
-        .hero-title {
-          font-size: 3.75rem;
-          font-weight: 800;
-          color: var(--gray-900);
-          line-height: 1.15;
+          font-size: 0.85rem;
           margin-bottom: 24px;
-          letter-spacing: -1px;
         }
-        .hero-title-gradient {
-          display: block;
-          background: var(--gradient-primary);
+
+        .dot { width: 6px; height: 6px; background: var(--p-primary); border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
+        .hero-title {
+          font-size: clamp(2.5rem, 5vw, 4.5rem);
+          font-weight: 800;
+          line-height: 1.1;
+          margin-bottom: 24px;
+          letter-spacing: -0.02em;
+        }
+
+        .text-highlight {
+          color: var(--p-primary);
+          background: linear-gradient(120deg, var(--p-primary), #60a5fa);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          background-clip: text;
         }
-        .hero-desc {
+
+        .hero-subtitle {
           font-size: 1.25rem;
-          color: var(--gray-600);
-          line-height: 1.8;
-          margin-bottom: 40px;
-          max-width: 700px;
-          margin-left: auto;
-          margin-right: auto;
+          color: var(--p-text-light);
+          max-width: 650px;
+          margin: 0 auto 48px;
+          line-height: 1.6;
         }
-        .hero-actions {
-          display: flex;
-          gap: 16px;
-          justify-content: center;
-          margin-bottom: 60px;
+
+        .hero-search {
+          max-width: 600px;
+          margin: 0 auto 40px;
         }
-        .btn-lg {
-          padding: 18px 36px;
-          font-size: 1rem;
-        }
-        .hero-stats {
-          display: flex;
-          justify-content: center;
-          gap: 48px;
-          flex-wrap: wrap;
-        }
-        .hero-stat {
+
+        .search-bar {
           display: flex;
           align-items: center;
-          gap: 16px;
-          background: var(--white);
-          padding: 20px 28px;
-          border-radius: 16px;
-          box-shadow: var(--shadow-md);
-          transition: var(--transition);
-        }
-        .hero-stat:hover {
-          transform: translateY(-4px);
-          box-shadow: var(--shadow-lg);
-        }
-        .hero-stat-icon {
-          font-size: 2rem;
-        }
-        .hero-stat-info {
-          display: flex;
-          flex-direction: column;
-          align-items: flex-start;
-        }
-        .hero-stat-number {
-          font-size: 1.75rem;
-          font-weight: 800;
-          color: var(--gray-900);
-        }
-        .hero-stat-label {
-          font-size: 0.85rem;
-          color: var(--gray-500);
-          font-weight: 500;
-        }
-        .hero-scroll {
-          position: absolute;
-          bottom: 40px;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 1;
-        }
-        .scroll-indicator {
-          width: 28px;
-          height: 48px;
-          border: 2px solid var(--gray-300);
+          background: #fff;
+          padding: 8px 8px 8px 20px;
           border-radius: 20px;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+          border: 1px solid #f1f5f9;
+        }
+
+        .search-icon { color: var(--p-text-light); font-size: 1.1rem; }
+        .search-bar input {
+          flex: 1;
+          border: none;
+          padding: 12px;
+          font-size: 1rem;
+          outline: none;
+          background: transparent;
+        }
+
+        .search-btn {
+          background: var(--p-primary);
+          color: white;
+          border: none;
+          padding: 12px 24px;
+          border-radius: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: 0.3s;
+        }
+
+        .search-btn:hover { background: #1d4ed8; }
+
+        .hero-cta { display: flex; gap: 16px; justify-content: center; }
+
+        .cta-btn {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 14px 28px;
+          border-radius: 14px;
+          font-weight: 600;
+          text-decoration: none;
+          transition: 0.3s;
+        }
+
+        .cta-btn.primary { background: var(--p-secondary); color: white; }
+        .cta-btn.secondary { background: #f1f5f9; color: var(--p-secondary); }
+        .cta-btn:hover { transform: translateY(-2px); }
+
+        /* Stats Bar */
+        .stats-bar { padding: 40px 0; background: #fff; position: relative; z-index: 2; }
+        .stats-container {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 24px;
+          background: #fff;
+          padding: 30px;
+          border-radius: 24px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+          border: 1px solid #f1f5f9;
+        }
+
+        .stat-card { display: flex; align-items: center; gap: 16px; justify-content: center; }
+        .stat-icon {
+          width: 48px;
+          height: 48px;
+          background: rgba(37, 99, 235, 0.05);
+          color: var(--p-primary);
+          border-radius: 12px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.2rem;
+        }
+
+        .stat-value { display: block; font-size: 1.5rem; font-weight: 800; color: var(--p-secondary); }
+        .stat-label { font-size: 0.85rem; color: var(--p-text-light); font-weight: 500; }
+
+        /* Ticker Style - FLUID & COMPACT */
+        .country-ticker-section { padding: 60px 0; background: #fff; }
+        .ticker-header { display: flex; align-items: center; gap: 20px; padding: 0 40px 30px; }
+        .ticker-header h2 { font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: var(--p-text-light); white-space: nowrap; }
+        .ticker-line { flex: 1; height: 1px; background: #f1f5f9; }
+
+        .ticker-container {
+          width: 100%;
+          overflow: hidden;
+          background: #fff;
+          padding: 10px 0;
           position: relative;
         }
-        .scroll-indicator::before {
+
+        .ticker-container::before, .ticker-container::after {
           content: '';
           position: absolute;
-          top: 8px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 4px;
-          height: 8px;
-          background: var(--gray-400);
-          border-radius: 2px;
-          animation: scrollBounce 2s infinite;
+          top: 0; width: 100px; height: 100%;
+          z-index: 2;
         }
-        @keyframes scrollBounce {
-          0%, 100% { transform: translateX(-50%) translateY(0); opacity: 1; }
-          50% { transform: translateX(-50%) translateY(12px); opacity: 0.3; }
+        .ticker-container::before { left: 0; background: linear-gradient(to right, #fff, transparent); }
+        .ticker-container::after { right: 0; background: linear-gradient(to left, #fff, transparent); }
+
+        .ticker-track {
+          display: flex;
+          width: max-content;
+          animation: ticker 60s linear infinite;
         }
 
-        /* Benefits Section */
-        .benefits {
-          padding: 60px 0;
-          margin-top: -40px;
+        @keyframes ticker {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
         }
-        .benefits-grid {
+
+        .ticker-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 24px;
+          text-decoration: none;
+          color: var(--p-text);
+          transition: 0.3s;
+          border-radius: 100px;
+        }
+
+        .ticker-item:hover { background: #f8fafc; transform: translateY(-2px); }
+
+        .ticker-flag {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          overflow: hidden;
+          border: 2px solid #f1f5f9;
+        }
+        .ticker-flag img { width: 100%; height: 100%; object-fit: cover; }
+        .ticker-name { font-weight: 600; font-size: 0.95rem; }
+
+        /* Modules Section */
+        .modules-section { padding: 100px 0; background: #f8fafc; border-radius: 60px 60px 0 0; }
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-header .title { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
+        .section-header .subtitle { color: var(--p-text-light); font-size: 1.1rem; }
+
+        .modules-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+          grid-template-columns: repeat(3, 1fr);
+          grid-template-rows: auto;
           gap: 24px;
-          max-width: 1000px;
-          margin: 0 auto;
-        }
-        .benefit-card {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          background: var(--white);
-          padding: 28px;
-          border-radius: 16px;
-          box-shadow: var(--shadow);
-          border: 1px solid var(--gray-100);
-          transition: var(--transition);
-        }
-        .benefit-card:hover {
-          transform: translateX(8px);
-          box-shadow: var(--shadow-md);
-        }
-        .benefit-icon {
-          width: 56px;
-          height: 56px;
-          background: var(--gradient-primary);
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          color: white;
-          font-size: 1.4rem;
-          flex-shrink: 0;
-        }
-        .benefit-content h3 {
-          font-size: 1.1rem;
-          font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 4px;
-        }
-        .benefit-content p {
-          font-size: 0.9rem;
-          color: var(--gray-500);
         }
 
-        /* Features Section */
-        .feature-card {
-          background: var(--white);
-          padding: 36px;
+        .module-card {
+          position: relative;
+          background: #fff;
           border-radius: 24px;
-          box-shadow: var(--shadow);
-          border: 1px solid var(--gray-100);
-          transition: var(--transition);
-          text-align: center;
+          padding: 40px;
+          text-decoration: none;
           color: inherit;
+          overflow: hidden;
+          transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+          border: 1px solid #f1f5f9;
         }
-        .feature-card:hover {
-          transform: translateY(-12px);
-          box-shadow: var(--shadow-xl);
-          border-color: transparent;
-        }
-        .feature-icon-wrapper {
-          width: 72px;
-          height: 72px;
-          border-radius: 20px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 24px;
-          font-size: 2rem;
-          transition: var(--transition);
-        }
-        .feature-card:hover .feature-icon-wrapper {
-          transform: scale(1.1) rotate(5deg);
-        }
-        .feature-card h3 {
-          font-size: 1.25rem;
+
+        .module-card:hover { transform: translateY(-8px); box-shadow: 0 20px 40px rgba(0,0,0,0.04); }
+
+        .card-main { grid-column: span 2; background: var(--p-secondary); color: white; }
+        .card-main .card-tag { background: rgba(255,255,255,0.1); color: white; }
+        .card-main p { color: rgba(255,255,255,0.7); }
+        .card-main .card-link { color: #fff; }
+
+        .card-accent { background: #fff; }
+        .card-accent-alt { background: #fff; }
+
+        .card-tag {
+          display: inline-block;
+          padding: 4px 12px;
+          background: rgba(37, 99, 235, 0.05);
+          color: var(--p-primary);
+          border-radius: 100px;
+          font-size: 0.75rem;
           font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 12px;
-        }
-        .feature-card p {
-          color: var(--gray-500);
-          line-height: 1.7;
+          text-transform: uppercase;
           margin-bottom: 20px;
         }
-        .feature-link {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          color: var(--primary-color);
-          font-weight: 600;
-          font-size: 0.95rem;
-          transition: var(--transition);
+
+        .module-card h3 { font-size: 1.75rem; font-weight: 800; margin-bottom: 16px; }
+        .module-card p { color: var(--p-text-light); line-height: 1.6; margin-bottom: 24px; }
+        
+        .card-link { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--p-primary); }
+
+        .bg-icon {
+          position: absolute;
+          right: -20px;
+          bottom: -20px;
+          font-size: 10rem;
+          opacity: 0.03;
+          transition: 0.4s;
         }
-        .feature-link svg {
-          transition: transform 0.3s;
-        }
-        .feature-card:hover .feature-link svg {
-          transform: translateX(6px);
-        }
-        .feature-card:hover .feature-link {
-          color: var(--primary-dark);
-        }
+        .module-card:hover .bg-icon { transform: rotate(-10deg) scale(1.1); opacity: 0.06; }
+
+        .card-compact { display: flex; align-items: center; justify-content: center; text-align: center; }
+        .compact-icon { font-size: 2.5rem; color: var(--p-primary); margin-bottom: 16px; }
+        .card-compact h4 { font-size: 1.25rem; font-weight: 800; margin-bottom: 8px; }
 
         /* CTA Section */
-        .cta-card {
-          position: relative;
-          background: var(--gradient-primary);
-          border-radius: 32px;
+        .cta-section { padding: 100px 0; background: #f8fafc; }
+        .cta-box {
+          background: var(--p-primary);
+          border-radius: 40px;
           padding: 60px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          color: white;
+          position: relative;
           overflow: hidden;
         }
-        .cta-bg {
+
+        .cta-text h2 { font-size: 2.5rem; font-weight: 800; margin-bottom: 16px; }
+        .cta-text p { font-size: 1.1rem; color: rgba(255,255,255,0.8); }
+
+        .cta-actions { display: flex; gap: 16px; }
+        .btn-solid { background: white; color: var(--p-primary); padding: 16px 32px; border-radius: 16px; font-weight: 700; text-decoration: none; transition: 0.3s; }
+        .btn-link { color: white; padding: 16px 32px; font-weight: 700; text-decoration: none; }
+        .btn-solid:hover { transform: scale(1.05); }
+
+        .cta-decoration {
           position: absolute;
-          inset: 0;
-          background: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='50' cy='50' r='40' fill='none' stroke='white' stroke-opacity='0.1' stroke-width='0.5'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-opacity='0.1' stroke-width='0.5'/%3E%3Ccircle cx='50' cy='50' r='20' fill='none' stroke='white' stroke-opacity='0.1' stroke-width='0.5'/%3E%3C/svg%3E") center/200px repeat;
-          opacity: 0.5;
-        }
-        .cta-content {
-          position: relative;
-          z-index: 1;
-          text-align: center;
-          max-width: 600px;
-          margin: 0 auto;
-        }
-        .cta-content h2 {
-          font-size: 2.25rem;
-          font-weight: 800;
-          color: white;
-          margin-bottom: 16px;
-        }
-        .cta-content p {
-          color: rgba(255, 255, 255, 0.9);
-          font-size: 1.1rem;
-          margin-bottom: 32px;
-        }
-        .cta .btn-primary {
-          background: white;
-          color: var(--primary-color);
-        }
-        .cta .btn-primary:hover {
-          background: var(--gray-100);
+          right: -50px;
+          top: -50px;
+          width: 300px;
+          height: 300px;
+          background: radial-gradient(circle, rgba(255,255,255,0.2), transparent 70%);
+          border-radius: 50%;
         }
 
-        .country-flags {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          gap: 12px;
-          margin-bottom: 32px;
+        /* Animations */
+        .animate-up { opacity: 0; transform: translateY(30px); animation: fadeInUp 0.8s forwards; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+          to { opacity: 1; transform: translateY(0); }
         }
 
-        .country-flag {
-          width: 64px;
-          height: 48px;
-          border-radius: 4px;
-          object-fit: cover;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-          transition: transform 0.3s, box-shadow 0.3s;
-        }
-
-        .country-flag:hover {
-          transform: scale(1.2);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-        }
-
-        @media (max-width: 768px) {
         @media (max-width: 1024px) {
-          .hero-title {
-            font-size: 2.75rem;
-          }
-          .hero-stats {
-            gap: 24px;
-          }
+          .modules-grid { grid-template-columns: 1fr; }
+          .card-main { grid-column: span 1; }
+          .stats-container { grid-template-columns: repeat(2, 1fr); }
+          .cta-box { flex-direction: column; text-align: center; gap: 40px; padding: 40px; }
         }
+
         @media (max-width: 768px) {
-          .hero {
-            padding: 100px 0 60px;
-          }
-          .hero-title {
-            font-size: 2.25rem;
-          }
-          .hero-desc {
-            font-size: 1.1rem;
-          }
-          .hero-actions {
-            flex-direction: column;
-            align-items: center;
-          }
-          .hero-stats {
-            flex-direction: column;
-            align-items: center;
-          }
-          .hero-stat {
-            width: 100%;
-            max-width: 280px;
-          }
-          .cta-card {
-            padding: 40px 24px;
-          }
+          .hero-title { font-size: 2.5rem; }
+          .stats-container { grid-template-columns: 1fr; }
         }
       `}</style>
     </div>

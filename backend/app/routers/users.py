@@ -39,43 +39,70 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register_user(user: UserCreate, db: Session = Depends(get_db)):
-    existing_user = db.query(User).filter(User.email == user.email).first()
-    if existing_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"REGISTER: Attempting to register user with email: {user.email}")
+    
+    try:
+        existing_user = db.query(User).filter(User.email == user.email).first()
+        if existing_user:
+            logger.warning(f"REGISTER: Email already registered: {user.email}")
+            raise HTTPException(status_code=400, detail="Email already registered")
 
-    db_user = User(
-        organization_name=user.organization_name,
-        organization_type=user.organization_type,
-        email=user.email,
-        password_hash=hash_password(user.password),
-        phone=user.phone,
-        website=user.website,
-        country=user.country,
-        city=user.city,
-        address=user.address,
-        sector=user.sector,
-        description=user.description,
-        logo=user.logo,
-        role=user.role,
-    )
-    db.add(db_user)
-    db.commit()
-    db.refresh(db_user)
-    return db_user
+        db_user = User(
+            organization_name=user.organization_name,
+            organization_type=user.organization_type,
+            email=user.email,
+            password_hash=hash_password(user.password),
+            phone=user.phone,
+            website=user.website,
+            country=user.country,
+            city=user.city,
+            address=user.address,
+            sector=user.sector,
+            description=user.description,
+            logo=user.logo,
+            role=user.role,
+        )
+        db.add(db_user)
+        db.commit()
+        db.refresh(db_user)
+        logger.info(f"REGISTER: Successfully registered user: {user.email} (ID: {db_user.id})")
+        return db_user
+    except Exception as e:
+        logger.error(f"REGISTER: Error during registration: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Database error: {str(e)}")
 
 
 @router.post("/login", response_model=LoginResponse)
 def login_user(credentials: UserLogin, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == credentials.email).first()
-    if not user or not verify_password(credentials.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.info(f"LOGIN: Attempting login for email: {credentials.email}")
+    
+    try:
+        user = db.query(User).filter(User.email == credentials.email).first()
+        if not user:
+            logger.warning(f"LOGIN: User not found: {credentials.email}")
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+            
+        if not verify_password(credentials.password, user.password_hash):
+            logger.warning(f"LOGIN: Invalid password for user: {credentials.email}")
+            raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    user.last_login = datetime.now(timezone.utc)
-    db.commit()
-    db.refresh(user)
+        user.last_login = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(user)
 
-    access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
-    return LoginResponse(access_token=access_token, token_type="bearer", user=user)
+        access_token = create_access_token(data={"sub": str(user.id), "email": user.email})
+        logger.info(f"LOGIN: Successful login for user: {credentials.email}")
+        return LoginResponse(access_token=access_token, token_type="bearer", user=user)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"LOGIN: Unexpected error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal server error")
 
 
 # @router.post("/forgot-password")

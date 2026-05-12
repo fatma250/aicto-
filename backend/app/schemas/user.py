@@ -9,8 +9,8 @@ VALID_ROLES = {"organization", "admin"}
 
 
 class UserBase(BaseModel):
-    organization_name: str
-    organization_type: str
+    organization_name: Optional[str] = None
+    organization_type: Optional[str] = None
     email: EmailStr
     phone: Optional[str] = None
     website: Optional[str] = None
@@ -25,7 +25,7 @@ class UserBase(BaseModel):
     @field_validator("organization_type")
     @classmethod
     def validate_org_type(cls, v):
-        if v not in VALID_ORG_TYPES:
+        if v is not None and v not in VALID_ORG_TYPES:
             raise ValueError(f"organization_type must be one of: {', '.join(sorted(VALID_ORG_TYPES))}")
         return v
 

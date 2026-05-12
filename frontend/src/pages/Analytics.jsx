@@ -1,206 +1,255 @@
-import { useState } from 'react'
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, AreaChart, Area } from 'recharts'
+import { useState, useEffect } from 'react'
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, 
+  ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line,
+  AreaChart, Area, ScatterChart, Scatter, ZAxis
+} from 'recharts'
+import { FaProjectDiagram, FaBuilding, FaGlobeAmericas, FaRocket, FaInfoCircle, FaArrowUp, FaChartLine } from 'react-icons/fa'
 
-const sectorData = [
-  { name: 'Health', value: 85, color: '#ef4444' },
-  { name: 'EduTech', value: 72, color: '#f59e0b' },
-  { name: 'Finance', value: 68, color: '#7c3aed' },
-  { name: 'Agriculture', value: 54, color: '#059669' },
-  { name: 'Transportation', value: 45, color: '#2563eb' },
-  { name: 'Energy', value: 38, color: '#ec4899' },
-  { name: 'Security', value: 32, color: '#6366f1' },
-  { name: 'Environment', value: 28, color: '#14b8a6' }
-]
+const API_BASE = 'http://localhost:8000'
 
-const techData = [
-  { name: 'Machine Learning', value: 156 },
-  { name: 'Computer Vision', value: 124 },
-  { name: 'NLP', value: 98 },
-  { name: 'Deep Learning', value: 87 },
-  { name: 'Robotics', value: 45 },
-  { name: 'Speech Recognition', value: 32 }
-]
+// Professional Color Palette
+const COLORS = {
+  primary: '#2563eb',
+  secondary: '#7c3aed',
+  success: '#10b981',
+  warning: '#f59e0b',
+  danger: '#ef4444',
+  info: '#06b6d4',
+  slate: ['#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#cbd5e1'],
+  chart: ['#2563eb', '#8b5cf6', '#10b981', '#f59e0b', '#06b6d4', '#ec4899', '#f97316', '#6366f1']
+}
 
-const trendData = [
-  { year: '2020', projects: 45, startups: 12 },
-  { year: '2021', projects: 78, startups: 28 },
-  { year: '2022', projects: 145, startups: 52 },
-  { year: '2023', projects: 245, startups: 89 },
-  { year: '2024', projects: 380, startups: 142 }
-]
-
-const countryActivity = [
-  { country: 'Egypt', activity: 92, color: '#2563eb' },
-  { country: 'UAE', activity: 88, color: '#059669' },
-  { country: 'Saudi Arabia', activity: 85, color: '#7c3aed' },
-  { country: 'Qatar', activity: 72, color: '#f59e0b' },
-  { country: 'Morocco', activity: 68, color: '#ef4444' },
-  { country: 'Jordan', activity: 58, color: '#ec4899' }
-]
-
-const COLORS = ['#2563eb', '#059669', '#f59e0b', '#ef4444', '#7c3aed', '#ec4899', '#6366f1', '#14b8a6']
+function CustomTooltip({ active, payload, label }) {
+  if (active && payload && payload.length) {
+    return (
+      <div className="custom-chart-tooltip">
+        <p className="tooltip-label">{label}</p>
+        <div className="tooltip-divider"></div>
+        {payload.map((entry, index) => (
+          <p key={index} className="tooltip-value" style={{ color: entry.color }}>
+            <span className="dot" style={{ backgroundColor: entry.color }}></span>
+            {entry.name}: <strong>{entry.value}</strong>
+          </p>
+        ))}
+      </div>
+    )
+  }
+  return null
+}
 
 function Analytics() {
+  const [overview, setOverview] = useState(null)
+  const [projectsByCountry, setProjectsByCountry] = useState([])
+  const [projectsBySector, setProjectsBySector] = useState([])
+  const [aiTech, setAiTech] = useState([])
+  const [stakeholderTypes, setStakeholderTypes] = useState([])
+  const [timeline, setTimeline] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    fetchAllData()
+  }, [])
+
+  const fetchAllData = async () => {
+    try {
+      setLoading(true)
+      const [ov, pbc, pbs, ait, sbt, tl] = await Promise.all([
+        fetch(`${API_BASE}/api/analytics/overview`).then(r => r.json()),
+        fetch(`${API_BASE}/api/analytics/projects-by-country`).then(r => r.json()),
+        fetch(`${API_BASE}/api/analytics/projects-by-sector`).then(r => r.json()),
+        fetch(`${API_BASE}/api/analytics/ai-technologies`).then(r => r.json()),
+        fetch(`${API_BASE}/api/analytics/stakeholders-by-type`).then(r => r.json()),
+        fetch(`${API_BASE}/api/analytics/projects-timeline`).then(r => r.json())
+      ])
+
+      setOverview(ov)
+      setProjectsByCountry(pbc)
+      setProjectsBySector(pbs)
+      setAiTech(ait)
+      setStakeholderTypes(sbt)
+      setTimeline(tl)
+    } catch (err) {
+      console.error('Failed to fetch analytics data:', err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (loading) return (
+    <div className="analytics-loading">
+      <div className="loader-orbit">
+        <div className="orbit-dot"></div>
+      </div>
+      <p>Gathering Intelligence...</p>
+      <style>{`
+        .analytics-loading { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0f172a; color: white; gap: 24px; font-family: 'Outfit', sans-serif; }
+        .loader-orbit { width: 60px; height: 60px; border: 2px solid rgba(255,255,255,0.1); border-radius: 50%; position: relative; animation: rotate 2s linear infinite; }
+        .orbit-dot { width: 10px; height: 10px; background: #2563eb; border-radius: 50%; position: absolute; top: -5px; left: 25px; box-shadow: 0 0 15px #2563eb; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      `}</style>
+    </div>
+  )
+
   const kpis = [
-    { label: 'Total Projects', value: '415', change: '+32%', icon: '📊', color: '#2563eb' },
-    { label: 'Active Startups', value: '142', change: '+28%', icon: '🚀', color: '#059669' },
-    { label: 'Research Labs', value: '48', change: '+15%', icon: '🔬', color: '#7c3aed' },
-    { label: 'Countries', value: '22', change: '+0', icon: '🌍', color: '#f59e0b' }
+    { label: 'Total Ecosystem Projects', value: overview?.total_projects, icon: <FaProjectDiagram />, color: COLORS.primary, trend: '+12%' },
+    { label: 'Verified Stakeholders', value: overview?.total_stakeholders, icon: <FaBuilding />, color: COLORS.secondary, trend: '+5%' },
+    { label: 'Arab Nations Coverage', value: `${overview?.total_countries_active}/22`, icon: <FaGlobeAmericas />, color: COLORS.success, trend: '98%' },
+    { label: 'Active R&D Initiatives', value: overview?.ongoing_projects_count, icon: <FaRocket />, color: COLORS.warning, trend: 'High' }
   ]
 
   return (
-    <div className="analytics">
-      <section className="page-hero">
-        <div className="page-hero-bg"></div>
+    <div className="premium-analytics">
+      {/* Dynamic Dashboard Header */}
+      <header className="dashboard-header">
         <div className="container">
-          <div className="page-hero-content">
-            <h1>Analytics Dashboard</h1>
-            <p>Regional AI maturity trends and impact metrics</p>
+          <div className="header-flex">
+            <div className="title-area">
+              <div className="breadcrumb">Dashboard / Ecosystem Insights</div>
+              <h1>Regional AI <span className="text-gradient">Intelligence</span></h1>
+              <p>Aggregated metrics from 22 Arab Nations monitor technology adoption and infrastructure growth.</p>
+            </div>
+            <div className="header-actions">
+              <button className="btn-refresh" onClick={fetchAllData}><FaChartLine /> Refresh Data</button>
+            </div>
           </div>
         </div>
-      </section>
+      </header>
 
-      <section className="analytics-content section">
-        <div className="container">
-          <div className="kpi-grid grid grid-4">
-            {kpis.map((kpi, index) => (
-              <div key={index} className="kpi-card">
-                <div className="kpi-icon" style={{ background: `${kpi.color}15`, color: kpi.color }}>
+      <main className="dashboard-body container">
+        {/* KPI Row */}
+        <div className="kpi-row">
+          {kpis.map((kpi, index) => (
+            <div key={index} className="premium-kpi-card">
+              <div className="kpi-card-inner">
+                <div className="kpi-icon-box" style={{ backgroundColor: `${kpi.color}15`, color: kpi.color }}>
                   {kpi.icon}
                 </div>
-                <div className="kpi-value">{kpi.value}</div>
-                <div className="kpi-label">{kpi.label}</div>
-                <div className={`kpi-change ${kpi.change.startsWith('+') ? 'positive' : 'neutral'}`}>
-                  {kpi.change} vs last year
+                <div className="kpi-data">
+                  <span className="kpi-label">{kpi.label}</span>
+                  <div className="kpi-value-row">
+                    <span className="kpi-value">{kpi.value || 0}</span>
+                    <span className="kpi-trend" style={{ color: kpi.color }}>
+                      <FaArrowUp style={{ fontSize: '10px' }} /> {kpi.trend}
+                    </span>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-
-          <div className="charts-grid">
-            <div className="chart-card large">
-              <div className="chart-header">
-                <h3>Growth Trend (2020-2024)</h3>
-                <p>Projects and startups over time</p>
+              <div className="kpi-progress-bar">
+                <div className="progress-fill" style={{ width: '70%', backgroundColor: kpi.color }}></div>
               </div>
-              <ResponsiveContainer width="100%" height={320}>
-                <AreaChart data={trendData}>
+            </div>
+          ))}
+        </div>
+
+        {/* Main Grid */}
+        <div className="dashboard-grid">
+          
+          {/* Main Growth Area */}
+          <div className="grid-card col-span-2">
+            <div className="card-header">
+              <div className="header-text">
+                <h3>Launch Timeline & Growth</h3>
+                <p>Evolution of project submissions across the region.</p>
+              </div>
+              <FaInfoCircle className="info-icon" />
+            </div>
+            <div className="chart-wrapper">
+              <ResponsiveContainer width="100%" height={350}>
+                <AreaChart data={timeline}>
                   <defs>
-                    <linearGradient id="colorProjects" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0}/>
-                    </linearGradient>
-                    <linearGradient id="colorStartups" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#059669" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#059669" stopOpacity={0}/>
+                    <linearGradient id="colorGrowth" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLORS.primary} stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor={COLORS.primary} stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="year" stroke="#9ca3af" fontSize={12} />
-                  <YAxis stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'white',
-                      border: 'none',
-                      borderRadius: '12px',
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
-                    }}
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{fill: COLORS.slate[3], fontSize: 12}} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: COLORS.slate[3], fontSize: 12}} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area 
+                    type="monotone" 
+                    dataKey="projects" 
+                    stroke={COLORS.primary} 
+                    strokeWidth={4} 
+                    fillOpacity={1} 
+                    fill="url(#colorGrowth)" 
+                    name="Projects Launched"
                   />
-                  <Legend />
-                  <Area type="monotone" dataKey="projects" stroke="#2563eb" fillOpacity={1} fill="url(#colorProjects)" strokeWidth={3} name="Projects" />
-                  <Area type="monotone" dataKey="startups" stroke="#059669" fillOpacity={1} fill="url(#colorStartups)" strokeWidth={3} name="Startups" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+          </div>
 
-            <div className="chart-card">
-              <div className="chart-header">
-                <h3>Projects by Sector</h3>
-                <p>Distribution across industries</p>
+          {/* Sector Pie */}
+          <div className="grid-card">
+            <div className="card-header">
+              <div className="header-text">
+                <h3>Sector Distribution</h3>
+                <p>Industry-specific AI adoption.</p>
               </div>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={sectorData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" horizontal={true} vertical={false} />
-                  <XAxis type="number" stroke="#9ca3af" fontSize={12} />
-                  <YAxis dataKey="name" type="category" width={110} stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'white',
-                      border: 'none',
-                      borderRadius: '12px',
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
-                    }}
-                  />
-                  <Bar dataKey="value" radius={[0, 8, 8, 0]}>
-                    {sectorData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
             </div>
-
-            <div className="chart-card">
-              <div className="chart-header">
-                <h3>Technology Distribution</h3>
-                <p>Most used AI technologies</p>
-              </div>
-              <ResponsiveContainer width="100%" height={280}>
+            <div className="chart-wrapper flex-center">
+              <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie
-                    data={techData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={70}
-                    outerRadius={110}
-                    paddingAngle={4}
-                    dataKey="value"
+                    data={projectsBySector}
+                    cx="50%" cy="50%"
+                    innerRadius={70} outerRadius={100}
+                    paddingAngle={8}
+                    dataKey="count"
+                    nameKey="sector"
+                    stroke="none"
                   >
-                    {techData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    {projectsBySector.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={COLORS.chart[index % COLORS.chart.length]} />
                     ))}
                   </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      background: 'white',
-                      border: 'none',
-                      borderRadius: '12px',
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
-                    }}
-                  />
+                  <Tooltip content={<CustomTooltip />} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="chart-legend">
-                {techData.map((item, index) => (
-                  <div key={index} className="legend-item">
-                    <span className="legend-dot" style={{ background: COLORS[index % COLORS.length] }}></span>
-                    <span>{item.name}</span>
-                  </div>
-                ))}
+              <div className="pie-center-label">
+                <span className="total-num">{overview?.total_projects}</span>
+                <span className="total-lab">Total</span>
               </div>
             </div>
+            <div className="custom-legend">
+              {projectsBySector.slice(0, 4).map((entry, idx) => (
+                <div key={idx} className="legend-row">
+                  <span className="legend-dot" style={{ backgroundColor: COLORS.chart[idx % COLORS.chart.length] }}></span>
+                  <span className="legend-name">{entry.sector}</span>
+                  <span className="legend-val">{entry.count}</span>
+                </div>
+              ))}
+            </div>
+          </div>
 
-            <div className="chart-card">
-              <div className="chart-header">
-                <h3>Top Countries by Activity</h3>
-                <p>AI ecosystem maturity</p>
+          {/* Country Ranking */}
+          <div className="grid-card col-span-2">
+            <div className="card-header">
+              <div className="header-text">
+                <h3>Project Density by Country</h3>
+                <p>Comparative analysis of regional participation.</p>
               </div>
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={countryActivity}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                  <XAxis dataKey="country" stroke="#9ca3af" fontSize={11} />
-                  <YAxis stroke="#9ca3af" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      background: 'white',
-                      border: 'none',
-                      borderRadius: '12px',
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
-                    }}
+            </div>
+            <div className="chart-wrapper">
+              <ResponsiveContainer width="100%" height={380}>
+                <BarChart data={projectsByCountry} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis 
+                    dataKey="country" 
+                    axisLine={false} 
+                    tickLine={false} 
+                    tick={{fill: COLORS.slate[2], fontSize: 11}} 
+                    interval={0} 
+                    angle={-45} 
+                    textAnchor="end" 
                   />
-                  <Bar dataKey="activity" radius={[8, 8, 0, 0]}>
-                    {countryActivity.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: COLORS.slate[3], fontSize: 12}} />
+                  <Tooltip cursor={{fill: '#f8fafc'}} content={<CustomTooltip />} />
+                  <Bar dataKey="projects" fill={COLORS.primary} radius={[6, 6, 0, 0]} barSize={32}>
+                    {projectsByCountry.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.projects > 10 ? COLORS.primary : COLORS.info} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -208,240 +257,128 @@ function Analytics() {
             </div>
           </div>
 
-          <div className="insights-section">
-            <div className="insights-header">
-              <h2>Key Insights</h2>
-              <p>Important findings from the Arab AI ecosystem analysis</p>
+          {/* Technology Radar/Cloud replacement */}
+          <div className="grid-card">
+            <div className="card-header">
+              <div className="header-text">
+                <h3>Core Technologies</h3>
+                <p>Dominant AI capabilities.</p>
+              </div>
             </div>
-            <div className="insights-grid">
-              <div className="insight-card">
-                <div className="insight-icon">📈</div>
-                <h4>Growing Ecosystem</h4>
-                <p>The Arab AI ecosystem has grown by <strong>155%</strong> since 2020, with increasing participation from the private sector.</p>
-              </div>
-              <div className="insight-card">
-                <div className="insight-icon">🎯</div>
-                <h4>Health Sector Focus</h4>
-                <p>Healthcare AI represents <strong>20%</strong> of all regional initiatives, driven by pandemic response and digital health transformation.</p>
-              </div>
-              <div className="insight-card">
-                <div className="insight-icon">🌍</div>
-                <h4>Geographic Distribution</h4>
-                <p><strong>5 countries</strong> account for 70% of AI activity, with Egypt and UAE leading in project count.</p>
-              </div>
-              <div className="insight-card">
-                <div className="insight-icon">💡</div>
-                <h4>Technology Leaders</h4>
-                <p><strong>Machine Learning</strong> dominates with 38% of all projects, followed by Computer Vision at 30%.</p>
-              </div>
+            <div className="tech-list-premium">
+              {aiTech.map((tech, index) => (
+                <div key={index} className="tech-item-row">
+                  <div className="tech-name-box">
+                    <span className="tech-rank">{index + 1}</span>
+                    <span className="tech-name">{tech.technology}</span>
+                  </div>
+                  <div className="tech-bar-wrap">
+                    <div className="tech-bar-fill" style={{ 
+                      width: `${(tech.count / Math.max(...aiTech.map(t => t.count))) * 100}%`,
+                      backgroundColor: COLORS.chart[index % COLORS.chart.length]
+                    }}></div>
+                  </div>
+                  <span className="tech-count">{tech.count}</span>
+                </div>
+              ))}
             </div>
           </div>
+
         </div>
-      </section>
+      </main>
 
       <style>{`
-        .page-hero {
-          position: relative;
-          padding: 80px 0;
-          background: var(--gray-900);
-          overflow: hidden;
-        }
-        .page-hero-bg {
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(ellipse 60% 80% at 50% 100%, rgba(236, 72, 153, 0.2), transparent);
-        }
-        .page-hero-content {
-          position: relative;
-          z-index: 1;
-          text-align: center;
-        }
-        .page-hero h1 {
-          font-size: 3rem;
-          font-weight: 800;
-          color: white;
-          margin-bottom: 16px;
-        }
-        .page-hero p {
-          font-size: 1.2rem;
-          color: var(--gray-400);
-          max-width: 600px;
-          margin: 0 auto;
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
+        .premium-analytics {
+          background: #f8fafc;
+          min-height: 100vh;
+          font-family: 'Outfit', sans-serif;
+          color: #1e293b;
+          padding-bottom: 80px;
         }
 
-        .analytics-content {
-          margin-top: -40px;
-        }
-        .kpi-grid {
-          margin-bottom: 40px;
-        }
-        .kpi-card {
-          background: var(--white);
-          border-radius: 20px;
-          padding: 28px;
-          text-align: center;
-          box-shadow: var(--shadow);
-          border: 1px solid var(--gray-100);
-          transition: var(--transition);
-        }
-        .kpi-card:hover {
-          transform: translateY(-6px);
-          box-shadow: var(--shadow-xl);
-        }
-        .kpi-icon {
-          width: 60px;
-          height: 60px;
-          border-radius: 16px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 1.5rem;
-          margin: 0 auto 16px;
-        }
-        .kpi-value {
-          font-size: 2.5rem;
-          font-weight: 800;
-          color: var(--gray-900);
-          margin-bottom: 4px;
-        }
-        .kpi-label {
-          font-size: 0.95rem;
-          color: var(--gray-500);
-          margin-bottom: 12px;
-        }
-        .kpi-change {
-          display: inline-block;
-          padding: 6px 14px;
-          border-radius: 20px;
-          font-size: 0.85rem;
-          font-weight: 600;
-        }
-        .kpi-change.positive {
-          background: rgba(5, 150, 105, 0.1);
-          color: var(--secondary-color);
-        }
-        .kpi-change.neutral {
-          background: var(--gray-100);
-          color: var(--gray-500);
-        }
+        .container { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
 
-        .charts-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
-          margin-bottom: 48px;
-        }
-        .chart-card {
-          background: var(--white);
-          border-radius: 20px;
-          padding: 28px;
-          box-shadow: var(--shadow);
-          border: 1px solid var(--gray-100);
-        }
-        .chart-card.large {
-          grid-column: 1 / -1;
-        }
-        .chart-header {
-          margin-bottom: 24px;
-        }
-        .chart-header h3 {
-          font-size: 1.2rem;
-          font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 4px;
-        }
-        .chart-header p {
-          font-size: 0.9rem;
-          color: var(--gray-500);
-        }
-        .chart-legend {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-          margin-top: 20px;
-          justify-content: center;
-        }
-        .legend-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          font-size: 0.8rem;
-          color: var(--gray-600);
-        }
-        .legend-dot {
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-        }
+        /* Header */
+        .dashboard-header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 48px 0; margin-bottom: 48px; }
+        .header-flex { display: flex; justify-content: space-between; align-items: flex-end; }
+        .breadcrumb { font-size: 0.8rem; font-weight: 700; color: #6366f1; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+        .dashboard-header h1 { font-size: 2.5rem; font-weight: 800; margin: 0 0 8px; color: #0f172a; letter-spacing: -1px; }
+        .dashboard-header p { color: #64748b; font-size: 1.1rem; max-width: 600px; line-height: 1.5; }
+        .text-gradient { background: linear-gradient(135deg, #2563eb, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .btn-refresh { background: #0f172a; color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.3s; }
+        .btn-refresh:hover { background: #1e293b; transform: translateY(-2px); }
 
-        .insights-section {
-          background: var(--white);
-          border-radius: 24px;
-          padding: 48px;
-          box-shadow: var(--shadow);
-        }
-        .insights-header {
-          text-align: center;
-          margin-bottom: 40px;
-        }
-        .insights-header h2 {
-          font-size: 2rem;
-          font-weight: 800;
-          color: var(--gray-900);
-          margin-bottom: 8px;
-        }
-        .insights-header p {
-          color: var(--gray-500);
-        }
-        .insights-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-          gap: 24px;
-        }
-        .insight-card {
-          padding: 28px;
-          background: var(--gray-50);
-          border-radius: 16px;
-          transition: var(--transition);
-        }
-        .insight-card:hover {
-          background: var(--gray-100);
-          transform: translateY(-4px);
-        }
-        .insight-icon {
-          font-size: 2rem;
-          margin-bottom: 16px;
-        }
-        .insight-card h4 {
-          font-size: 1.1rem;
-          font-weight: 700;
-          color: var(--gray-900);
-          margin-bottom: 12px;
-        }
-        .insight-card p {
-          color: var(--gray-600);
-          line-height: 1.7;
-          font-size: 0.95rem;
-        }
-        .insight-card strong {
-          color: var(--primary-color);
-        }
+        /* KPI Cards */
+        .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 48px; }
+        .premium-kpi-card { background: #fff; border-radius: 24px; border: 1px solid #e2e8f0; padding: 24px; position: relative; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); transition: 0.3s; }
+        .premium-kpi-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.08); border-color: #cbd5e1; }
+        
+        .kpi-card-inner { display: flex; align-items: center; gap: 20px; }
+        .kpi-icon-box { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+        .kpi-data { flex: 1; }
+        .kpi-label { font-size: 0.8rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-value-row { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+        .kpi-value { font-size: 1.8rem; font-weight: 800; color: #0f172a; }
+        .kpi-trend { font-size: 0.85rem; font-weight: 700; }
+
+        .kpi-progress-bar { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: #f1f5f9; }
+        .progress-fill { height: 100%; border-radius: 0 2px 2px 0; }
+
+        /* Grid Cards */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-card { background: #fff; border-radius: 32px; border: 1px solid #e2e8f0; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); display: flex; flex-direction: column; }
+        .col-span-2 { grid-column: span 2; }
+        
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+        .header-text h3 { font-size: 1.4rem; font-weight: 800; margin: 0 0 4px; color: #0f172a; }
+        .header-text p { font-size: 0.9rem; color: #64748b; margin: 0; }
+        .info-icon { color: #cbd5e1; cursor: pointer; transition: 0.2s; }
+        .info-icon:hover { color: #64748b; }
+
+        .chart-wrapper { flex: 1; min-height: 250px; position: relative; }
+        .flex-center { display: flex; align-items: center; justify-content: center; }
+
+        /* Custom Chart Elements */
+        .custom-chart-tooltip { background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px 16px; color: white; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); }
+        .tooltip-label { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; opacity: 0.7; }
+        .tooltip-divider { height: 1px; background: rgba(255,255,255,0.1); margin-bottom: 8px; }
+        .tooltip-value { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; margin: 4px 0; }
+        .tooltip-value .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .pie-center-label { position: absolute; text-align: center; display: flex; flex-direction: column; }
+        .total-num { font-size: 2rem; font-weight: 800; color: #0f172a; line-height: 1; }
+        .total-lab { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+
+        .custom-legend { margin-top: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .legend-row { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; font-weight: 600; }
+        .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+        .legend-name { flex: 1; color: #475569; }
+        .legend-val { color: #0f172a; font-weight: 800; }
+
+        /* Tech List */
+        .tech-list-premium { display: flex; flex-direction: column; gap: 16px; }
+        .tech-item-row { display: flex; align-items: center; gap: 16px; }
+        .tech-name-box { display: flex; align-items: center; gap: 12px; width: 140px; }
+        .tech-rank { font-size: 0.7rem; font-weight: 800; color: #94a3b8; background: #f1f5f9; width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+        .tech-name { font-size: 0.9rem; font-weight: 700; color: #334155; }
+        .tech-bar-wrap { flex: 1; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+        .tech-bar-fill { height: 100%; border-radius: 4px; transition: 1s ease-out; }
+        .tech-count { font-size: 0.9rem; font-weight: 800; color: #0f172a; width: 30px; text-align: right; }
 
         @media (max-width: 1024px) {
-          .charts-grid {
-            grid-template-columns: 1fr;
-          }
+          .kpi-row { grid-template-columns: repeat(2, 1fr); }
+          .dashboard-grid { grid-template-columns: 1fr; }
+          .col-span-2 { grid-column: span 1; }
+          .header-flex { flex-direction: column; align-items: flex-start; gap: 24px; }
         }
-        @media (max-width: 768px) {
-          .page-hero h1 {
-            font-size: 2.25rem;
-          }
-          .kpi-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          .insights-section {
-            padding: 32px 24px;
-          }
+
+        @media (max-width: 640px) {
+          .kpi-row { grid-template-columns: 1fr; }
+          .container { padding: 0 20px; }
+          .dashboard-header h1 { font-size: 2rem; }
         }
       `}</style>
     </div>
